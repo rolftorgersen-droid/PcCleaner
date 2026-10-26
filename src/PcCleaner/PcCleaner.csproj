@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RootNamespace>PcCleaner</RootNamespace>
     <AssemblyName>PcCleaner</AssemblyName>
     <Product>PcCleaner</Product>
@@ -15,5 +16,10 @@
     <!-- Låter projektet byggas även utanför Windows (t.ex. i CI). -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
+  </ItemGroup>
 
 </Project>

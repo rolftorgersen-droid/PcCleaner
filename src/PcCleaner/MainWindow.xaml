@@ -4,6 +4,7 @@
         xmlns:vm="clr-namespace:PcCleaner.ViewModels"
         xmlns:views="clr-namespace:PcCleaner.Views"
         Title="PcCleaner"
+        Icon="Assets/app.ico"
         Width="1080" Height="720"
         MinWidth="820" MinHeight="560"
         WindowStartupLocation="CenterScreen"
@@ -38,14 +39,9 @@
                 BorderThickness="0,0,1,0">
             <DockPanel Margin="12,20,12,16">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,24">
-                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource AccentBrush}">
-                        <TextBlock Text="&#xE74D;"
-                                   FontFamily="{StaticResource IconFont}"
-                                   FontSize="16"
-                                   Foreground="White"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                    </Border>
+                    <Image Source="Assets/app.png"
+                           Width="34" Height="34"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="PcCleaner"
                                Margin="10,0,0,0"
                                FontSize="18"
