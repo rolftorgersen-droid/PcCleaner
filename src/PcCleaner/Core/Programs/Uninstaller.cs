@@ -11,7 +11,7 @@ public static partial class Uninstaller
 
     /// <summary>
     /// Kör avinstallationen och väntar tills den är klar. Returnerar false om
-    /// användaren avbröt UAC-frågan.
+    /// användaren avbröt Windows fråga om administratörsbehörighet.
     /// </summary>
     public static async Task<bool> RunAsync(InstalledProgram program)
     {
@@ -20,9 +20,19 @@ public static partial class Uninstaller
             return false;
         }
 
+        var startInfo = CreateStartInfo(command);
+
+        // Program installerade för hela datorn kräver nästan alltid administratör.
+        // Genom att be om det direkt får användaren en enda fråga från Windows
+        // i stället för ett fel mitt i avinstallationen.
+        if (!program.IsPerUser && !AdminHelper.IsRunningAsAdmin)
+        {
+            startInfo.Verb = "runas";
+        }
+
         try
         {
-            using var process = Process.Start(CreateStartInfo(command));
+            using var process = Process.Start(startInfo);
             if (process is not null)
             {
                 await process.WaitForExitAsync();

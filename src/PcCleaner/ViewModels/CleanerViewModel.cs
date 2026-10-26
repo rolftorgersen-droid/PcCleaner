@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
-using System.Windows;
 using PcCleaner.Core;
 using PcCleaner.Core.Cleaning;
+using PcCleaner.Dialogs;
 using PcCleaner.Mvvm;
 
 namespace PcCleaner.ViewModels;
@@ -29,7 +29,7 @@ public sealed class CleanerViewModel : ObservableObject
 
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => !IsBusy);
         CleanCommand = new AsyncRelayCommand(CleanAsync, () => !IsBusy && SelectedToClean.Any());
-        RestartAsAdminCommand = new RelayCommand(() => AdminHelper.RestartAsAdmin());
+        RestartAsAdminCommand = new RelayCommand(() => AdminHelper.RestartAsAdmin(Title));
 
         UpdateDriveInfo();
     }
@@ -101,13 +101,12 @@ public sealed class CleanerViewModel : ObservableObject
         var toClean = SelectedToClean.ToList();
         long total = toClean.Sum(c => c.FoundBytes);
 
-        var answer = MessageBox.Show(
-            $"{ByteSize.Format(total)} kommer att tas bort permanent och kan inte återställas.\n\nVill du fortsätta?",
+        bool confirmed = Dialog.Confirm(
+            $"Rensa {ByteSize.Format(total)}?",
+            "Filerna tas bort permanent och kan inte återställas.",
             "Rensa",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes)
+            DialogKind.Warning);
+        if (!confirmed)
         {
             return;
         }
@@ -133,9 +132,17 @@ public sealed class CleanerViewModel : ObservableObject
             UpdateDriveInfo();
         }
 
-        SummaryText = skipped > 0
-            ? $"Klart! {ByteSize.Format(freed)} frigjordes. {skipped:N0} filer används av andra program och sparades."
-            : $"Klart! {ByteSize.Format(freed)} frigjordes.";
+        string skippedText = skipped > 0
+            ? $"{skipped:N0} filer används av andra program och sparades."
+            : "";
+        SummaryText = $"Klart! {ByteSize.Format(freed)} frigjordes. {skippedText}".TrimEnd();
+
+        Dialog.Show(
+            "Rensningen är klar",
+            skipped > 0
+                ? $"{ByteSize.Format(freed)} frigjordes på datorn.\n\n{skippedText} De kan rensas nästa gång, när programmen är stängda."
+                : $"{ByteSize.Format(freed)} frigjordes på datorn.",
+            DialogKind.Success);
     }
 
     private void OnCategoryChanged(object? sender, PropertyChangedEventArgs e)

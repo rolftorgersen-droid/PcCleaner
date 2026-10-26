@@ -8,7 +8,8 @@ public sealed record InstalledProgram(
     DateTime? InstallDate,
     long? SizeBytes,
     string? UninstallCommand,
-    string? InstallLocation)
+    string? InstallLocation,
+    bool IsPerUser)
 {
     public bool CanUninstall => !string.IsNullOrWhiteSpace(UninstallCommand);
 

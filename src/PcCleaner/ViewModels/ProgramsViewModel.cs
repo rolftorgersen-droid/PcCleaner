@@ -2,10 +2,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Windows;
 using System.Windows.Data;
 using PcCleaner.Core;
 using PcCleaner.Core.Programs;
+using PcCleaner.Dialogs;
 using PcCleaner.Mvvm;
 
 namespace PcCleaner.ViewModels;
@@ -28,6 +28,7 @@ public sealed class ProgramsViewModel : ObservableObject
         RefreshCommand = new AsyncRelayCommand(LoadAsync, () => !IsBusy);
         UninstallCommand = new AsyncRelayCommand(UninstallAsync, () => !IsBusy && SelectedProgram?.CanUninstall == true);
         OpenLocationCommand = new RelayCommand(OpenLocation, () => SelectedProgram?.HasInstallLocation == true);
+        RestartAsAdminCommand = new RelayCommand(() => AdminHelper.RestartAsAdmin(Title));
     }
 
     public string Title => "Program";
@@ -41,6 +42,11 @@ public sealed class ProgramsViewModel : ObservableObject
     public AsyncRelayCommand UninstallCommand { get; }
 
     public RelayCommand OpenLocationCommand { get; }
+
+    public RelayCommand RestartAsAdminCommand { get; }
+
+    /// <summary>Utan administratörsbehörighet frågar Windows vid varje avinstallation.</summary>
+    public bool ShowAdminBanner => !AdminHelper.IsRunningAsAdmin;
 
     public string SearchText
     {
@@ -111,13 +117,11 @@ public sealed class ProgramsViewModel : ObservableObject
             return;
         }
 
-        var answer = MessageBox.Show(
-            $"Vill du avinstallera {program.Name}?\n\nProgrammets egen avinstallation startar och kan ställa egna frågor.",
-            "Avinstallera",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question,
-            MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes)
+        bool confirmed = Dialog.Confirm(
+            $"Avinstallera {program.Name}?",
+            "Programmets egen avinstallation startar och kan ställa egna frågor.",
+            "Avinstallera");
+        if (!confirmed)
         {
             return;
         }
@@ -147,7 +151,7 @@ public sealed class ProgramsViewModel : ObservableObject
         string? location = SelectedProgram?.InstallLocation?.Trim('"');
         if (location is null || !Directory.Exists(location))
         {
-            MessageBox.Show("Installationsmappen finns inte längre.", "Program", MessageBoxButton.OK, MessageBoxImage.Information);
+            Dialog.Show("Mappen hittades inte", "Installationsmappen finns inte längre på datorn.");
             return;
         }
 

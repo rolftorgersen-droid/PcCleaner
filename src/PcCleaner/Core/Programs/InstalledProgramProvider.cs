@@ -45,7 +45,7 @@ public static class InstalledProgramProvider
                 try
                 {
                     using var entry = uninstall.OpenSubKey(subKeyName);
-                    if (entry is not null && TryRead(entry) is { } program)
+                    if (entry is not null && TryRead(entry, hive == RegistryHive.CurrentUser) is { } program)
                     {
                         // Samma program kan finnas i flera vyer; behåll den första.
                         programs.TryAdd($"{program.Name}|{program.Version}", program);
@@ -63,7 +63,7 @@ public static class InstalledProgramProvider
         }
     }
 
-    private static InstalledProgram? TryRead(RegistryKey entry)
+    private static InstalledProgram? TryRead(RegistryKey entry, bool isPerUser)
     {
         string? name = GetString(entry, "DisplayName");
         if (name is null)
@@ -101,7 +101,8 @@ public static class InstalledProgramProvider
             ParseInstallDate(GetString(entry, "InstallDate")),
             size,
             GetString(entry, "UninstallString"),
-            GetString(entry, "InstallLocation"));
+            GetString(entry, "InstallLocation"),
+            isPerUser);
     }
 
     private static string? GetString(RegistryKey key, string name)

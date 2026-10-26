@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using PcCleaner.Dialogs;
 
 namespace PcCleaner;
 
@@ -12,11 +13,7 @@ public partial class App : Application
 
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show(
-            $"Ett oväntat fel inträffade:\n\n{e.Exception.Message}",
-            "PcCleaner",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
         e.Handled = true;
+        Dialog.Show("Något gick fel", e.Exception.Message, DialogKind.Error);
     }
 }

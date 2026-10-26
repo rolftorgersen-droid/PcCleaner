@@ -1,3 +1,4 @@
+using PcCleaner.Core;
 using PcCleaner.Mvvm;
 
 namespace PcCleaner.ViewModels;
@@ -17,7 +18,17 @@ public sealed class MainViewModel : ObservableObject
             new NavigationItem("Rensning", "", new CleanerViewModel()),
             new NavigationItem("Program", "", new ProgramsViewModel()),
         ];
-        _selectedItem = NavigationItems[0];
+
+        // Efter en omstart som administratör öppnas samma sida som innan.
+        string[] args = Environment.GetCommandLineArgs();
+        int pageArg = Array.IndexOf(args, AdminHelper.PageArgument);
+        string? startPage = pageArg >= 0 && pageArg + 1 < args.Length ? args[pageArg + 1] : null;
+
+        _selectedItem = NavigationItems.FirstOrDefault(i => i.Title == startPage) ?? NavigationItems[0];
+        if (_selectedItem.Page is ProgramsViewModel programs)
+        {
+            programs.EnsureLoaded();
+        }
     }
 
     public IReadOnlyList<NavigationItem> NavigationItems { get; }

@@ -17,6 +17,32 @@
                        Margin="0,4,0,0" />
         </StackPanel>
 
+        <!-- Information om administratörsbehörighet -->
+        <Border DockPanel.Dock="Top"
+                Margin="0,0,0,12"
+                Padding="16,10"
+                CornerRadius="8"
+                BorderThickness="1"
+                Background="{StaticResource WarningBackgroundBrush}"
+                BorderBrush="{StaticResource WarningBorderBrush}"
+                Visibility="{Binding ShowAdminBanner, Converter={StaticResource BoolToVisibility}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="De flesta program kräver administratörsbehörighet för att avinstalleras. Starta om som administratör så slipper du Windows fråga vid varje program."
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap" />
+                <Button Grid.Column="1"
+                        Content="Starta om som administratör"
+                        Command="{Binding RestartAsAdminCommand}"
+                        Style="{StaticResource SecondaryButton}"
+                        Padding="12,6"
+                        Margin="12,0,0,0" />
+            </Grid>
+        </Border>
+
         <!-- Sök och knappar -->
         <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
