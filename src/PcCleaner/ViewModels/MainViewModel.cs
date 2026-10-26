@@ -1,3 +1,4 @@
+using System.Reflection;
 using PcCleaner.Core;
 using PcCleaner.Mvvm;
 
@@ -36,6 +37,10 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public IReadOnlyList<NavigationItem> NavigationItems { get; }
+
+    /// <summary>Versionsnumret från projektfilen, t.ex. "Version 0.2.0".</summary>
+    public string VersionText { get; } =
+        $"Version {Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "?"}";
 
     public NavigationItem SelectedItem
     {

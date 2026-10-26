@@ -1,0 +1,74 @@
+name: Release
+
+# Bygger installationsfilen.
+# - Vid en versionstagg (t.ex. v0.2.0) publiceras den som en Release på GitHub.
+# - Kan också köras för hand under Actions → Release → Run workflow; då hamnar
+#   filen bara som en nedladdningsbar artefakt på körningen.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Bestäm version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          } else {
+            [xml]$project = Get-Content src/PcCleaner/PcCleaner.csproj
+            $version = ($project.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      # Fristående: .NET följer med, så den som installerar behöver inget annat.
+      - name: Publicera
+        run: >
+          dotnet publish src/PcCleaner/PcCleaner.csproj -c Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.version.outputs.value }} -o publish
+
+      - name: Installera Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and
+              -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Bygg installationsfil
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.value }}" "/DSourceDir=..\publish" installer\PcCleaner.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PcCleaner-Setup-${{ steps.version.outputs.value }}
+          path: dist/*.exe
+
+      - name: Publicera release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\*.exe).FullName
+          gh release create $env:GITHUB_REF_NAME $setup --title "PcCleaner ${{ steps.version.outputs.value }}" --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

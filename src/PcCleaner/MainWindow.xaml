@@ -54,7 +54,7 @@
 
                 <TextBlock DockPanel.Dock="Bottom"
                            Margin="8,0,0,0"
-                           Text="Version 0.1"
+                           Text="{Binding VersionText}"
                            Style="{StaticResource SubtleText}"
                            FontSize="12" />
 

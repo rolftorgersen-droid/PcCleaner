@@ -12,7 +12,7 @@
     <RootNamespace>PcCleaner</RootNamespace>
     <AssemblyName>PcCleaner</AssemblyName>
     <Product>PcCleaner</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <!-- Låter projektet byggas även utanför Windows (t.ex. i CI). -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>

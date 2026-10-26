@@ -25,7 +25,19 @@ Klicka **Analysera** för att se hur mycket som kan rensas, välj kategorier och
 - Slå av och på med ett reglage, på samma sätt som Aktivitetshanteraren gör, så att ändringen syns även där och alltid kan ångras
 - Visa programfilen i Utforskaren
 
-## Krav
+## Installera
+
+Ladda ner den senaste `PcCleaner-Setup-x.y.z.exe` under [Releases](https://github.com/rolftorgersen-droid/PcCleaner/releases) och kör den. .NET följer med, så inget annat behöver installeras.
+
+Installationsfilen är inte kodsignerad, så Windows SmartScreen kan visa "Windows skyddade datorn". Klicka då på **Mer information** och sedan **Kör ändå**.
+
+## Släppa en ny version
+
+1. Ändra `<Version>` i `src/PcCleaner/PcCleaner.csproj`.
+2. Skapa en tagg med samma nummer, t.ex. `v0.3.0`, och pusha den.
+3. GitHub bygger installationsfilen och lägger upp den under Releases.
+
+## Krav för utveckling
 
 - Windows 10 eller 11
 - .NET 10 SDK och Visual Studio 2022 17.14 eller senare (för `.slnx`)
