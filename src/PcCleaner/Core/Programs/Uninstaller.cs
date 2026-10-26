@@ -47,9 +47,8 @@ public static partial class Uninstaller
     }
 
     /// <summary>
-    /// Delar upp kommandot i programfil och argument. Registret innehåller både
-    /// citerade och ociterade sökvägar, och MSI-paket som ibland pekar på
-    /// "reparera" (/I) i stället för "ta bort" (/X).
+    /// Skapar startinformation för avinstallationskommandot. MSI-paket pekar
+    /// ibland på "reparera" (/I) i stället för "ta bort" (/X), så de byggs om.
     /// </summary>
     public static ProcessStartInfo CreateStartInfo(string command)
     {
@@ -61,25 +60,8 @@ public static partial class Uninstaller
             return Shell("msiexec.exe", $"/X{msiProductCode.Value}");
         }
 
-        if (command.StartsWith('"'))
-        {
-            int end = command.IndexOf('"', 1);
-            return end < 0
-                ? Shell(command.Trim('"'), "")
-                : Shell(command[1..end], command[(end + 1)..].Trim());
-        }
-
-        int exe = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-        if (exe >= 0)
-        {
-            int split = exe + ".exe".Length;
-            return Shell(command[..split], command[split..].Trim());
-        }
-
-        int space = command.IndexOf(' ');
-        return space < 0
-            ? Shell(command, "")
-            : Shell(command[..space], command[(space + 1)..].Trim());
+        var (file, arguments) = CommandLine.Split(command);
+        return Shell(file, arguments);
     }
 
     // Skalet behövs för att Windows ska kunna fråga om administratörsbehörighet.
