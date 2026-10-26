@@ -1,2 +1,47 @@
 # PcCleaner
-Städa dator
+
+Ett enkelt Windows-program för att städa datorn: rensa skräpfiler, tömma papperskorgen och få en överblick över installerade program.
+
+## Funktioner
+
+**Rensning**
+- Temporära filer i användarprofilen (filer från senaste dygnet sparas)
+- Papperskorgen
+- Cache för Chrome, Edge, Brave och Firefox (inloggningar och historik påverkas inte)
+- Miniatyrbilder i Utforskaren
+- Felrapporter och kraschdumpar
+- Windows temporära filer och Windows Update-filer (kräver administratör)
+
+Klicka **Analysera** för att se hur mycket som kan rensas, välj kategorier och klicka **Rensa**. Inget tas bort utan att du bekräftar. Filer som används av andra program hoppas över.
+
+**Program**
+- Lista över installerade program med utgivare, version, datum och storlek
+- Sök och sortera
+- Avinstallera via programmets egen avinstallation
+- Öppna programmets installationsmapp
+
+## Krav
+
+- Windows 10 eller 11
+- .NET 10 SDK och Visual Studio 2022 17.14 eller senare (för `.slnx`)
+
+## Bygga och köra
+
+Öppna `PcCleaner.slnx` i Visual Studio och tryck F5, eller från en terminal:
+
+```
+dotnet run --project src/PcCleaner
+```
+
+Programmet startar som vanlig användare. Systemkategorierna låses upp med knappen **Starta om som administratör**.
+
+## Struktur
+
+```
+src/PcCleaner/
+  Core/Cleaning/   Rensningskategorier och filhantering
+  Core/Programs/   Läsning av installerade program och avinstallation
+  ViewModels/      Logik för sidorna (MVVM)
+  Views/           Sidornas utseende (XAML)
+  Themes/          Färger och stilar
+```
