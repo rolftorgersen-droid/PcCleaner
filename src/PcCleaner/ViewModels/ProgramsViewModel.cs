@@ -11,7 +11,7 @@ using PcCleaner.Mvvm;
 namespace PcCleaner.ViewModels;
 
 /// <summary>Sidan med överblick över installerade program.</summary>
-public sealed class ProgramsViewModel : ObservableObject
+public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
 {
     private string _searchText = "";
     private InstalledProgram? _selectedProgram;

@@ -3,6 +3,12 @@ using PcCleaner.Mvvm;
 
 namespace PcCleaner.ViewModels;
 
+/// <summary>En sida som läser in sitt innehåll först när den visas.</summary>
+public interface ILoadOnDemand
+{
+    void EnsureLoaded();
+}
+
 /// <summary>Ett val i menyn till vänster.</summary>
 public sealed record NavigationItem(string Title, string Glyph, object Page);
 
@@ -15,8 +21,9 @@ public sealed class MainViewModel : ObservableObject
     {
         NavigationItems =
         [
-            new NavigationItem("Rensning", "", new CleanerViewModel()),
-            new NavigationItem("Program", "", new ProgramsViewModel()),
+            new NavigationItem("Rensning", "\uE74D", new CleanerViewModel()),
+            new NavigationItem("Program", "\uE71D", new ProgramsViewModel()),
+            new NavigationItem("Autostart", "\uE7E8", new StartupViewModel()),
         ];
 
         // Efter en omstart som administratör öppnas samma sida som innan.
@@ -25,10 +32,7 @@ public sealed class MainViewModel : ObservableObject
         string? startPage = pageArg >= 0 && pageArg + 1 < args.Length ? args[pageArg + 1] : null;
 
         _selectedItem = NavigationItems.FirstOrDefault(i => i.Title == startPage) ?? NavigationItems[0];
-        if (_selectedItem.Page is ProgramsViewModel programs)
-        {
-            programs.EnsureLoaded();
-        }
+        (_selectedItem.Page as ILoadOnDemand)?.EnsureLoaded();
     }
 
     public IReadOnlyList<NavigationItem> NavigationItems { get; }
@@ -38,9 +42,9 @@ public sealed class MainViewModel : ObservableObject
         get => _selectedItem;
         set
         {
-            if (value is not null && SetProperty(ref _selectedItem, value) && value.Page is ProgramsViewModel programs)
+            if (value is not null && SetProperty(ref _selectedItem, value))
             {
-                programs.EnsureLoaded();
+                (value.Page as ILoadOnDemand)?.EnsureLoaded();
             }
         }
     }

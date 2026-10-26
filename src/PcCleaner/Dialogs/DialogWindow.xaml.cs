@@ -47,11 +47,11 @@ public partial class DialogWindow : Window
 
     private static (string Glyph, Brush Foreground, Brush Background) Appearance(DialogKind kind) => kind switch
     {
-        DialogKind.Success => ("", Brush("#15803D"), Brush("#DCFCE7")),
-        DialogKind.Warning => ("", Brush("#B45309"), Brush("#FEF3C7")),
-        DialogKind.Error => ("", Brush("#B91C1C"), Brush("#FEE2E2")),
-        DialogKind.Question => ("", Brush("#1D4ED8"), Brush("#DBEAFE")),
-        _ => ("", Brush("#1D4ED8"), Brush("#DBEAFE")),
+        DialogKind.Success => ("\uE73E", Brush("#15803D"), Brush("#DCFCE7")),
+        DialogKind.Warning => ("\uE7BA", Brush("#B45309"), Brush("#FEF3C7")),
+        DialogKind.Error => ("\uE711", Brush("#B91C1C"), Brush("#FEE2E2")),
+        DialogKind.Question => ("\uE9CE", Brush("#1D4ED8"), Brush("#DBEAFE")),
+        _ => ("\uE946", Brush("#1D4ED8"), Brush("#DBEAFE")),
     };
 
     private static SolidColorBrush Brush(string hex)

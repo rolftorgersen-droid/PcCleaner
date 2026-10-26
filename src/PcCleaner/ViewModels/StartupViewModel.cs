@@ -1,0 +1,122 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using PcCleaner.Core;
+using PcCleaner.Core.Startup;
+using PcCleaner.Dialogs;
+using PcCleaner.Mvvm;
+
+namespace PcCleaner.ViewModels;
+
+/// <summary>Sidan med program som startar automatiskt.</summary>
+public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
+{
+    private StartupItemViewModel? _selectedItem;
+    private bool _isBusy;
+    private bool _hasLoaded;
+    private string _summaryText = "";
+
+    public StartupViewModel()
+    {
+        RefreshCommand = new AsyncRelayCommand(LoadAsync, () => !IsBusy);
+        OpenLocationCommand = new RelayCommand(OpenLocation, () => SelectedItem?.Entry.FilePath is not null);
+        RestartAsAdminCommand = new RelayCommand(() => AdminHelper.RestartAsAdmin(Title));
+    }
+
+    public string Title => "Autostart";
+
+    public ObservableCollection<StartupItemViewModel> Items { get; } = [];
+
+    public AsyncRelayCommand RefreshCommand { get; }
+
+    public RelayCommand OpenLocationCommand { get; }
+
+    public RelayCommand RestartAsAdminCommand { get; }
+
+    public bool ShowAdminBanner => !AdminHelper.IsRunningAsAdmin && Items.Any(i => i.Entry.IsMachineWide);
+
+    public StartupItemViewModel? SelectedItem
+    {
+        get => _selectedItem;
+        set => SetProperty(ref _selectedItem, value);
+    }
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set => SetProperty(ref _isBusy, value);
+    }
+
+    public string SummaryText
+    {
+        get => _summaryText;
+        private set => SetProperty(ref _summaryText, value);
+    }
+
+    /// <summary>Läser in listan första gången sidan visas.</summary>
+    public void EnsureLoaded()
+    {
+        if (!_hasLoaded)
+        {
+            _hasLoaded = true;
+            RefreshCommand.Execute(null);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var entries = await Task.Run(StartupManager.GetAll);
+
+            foreach (var item in Items)
+            {
+                item.PropertyChanged -= OnItemChanged;
+            }
+
+            Items.Clear();
+            foreach (var entry in entries)
+            {
+                var item = new StartupItemViewModel(entry);
+                item.PropertyChanged += OnItemChanged;
+                Items.Add(item);
+            }
+
+            UpdateSummary();
+            OnPropertyChanged(nameof(ShowAdminBanner));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void OnItemChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(StartupItemViewModel.IsEnabled))
+        {
+            UpdateSummary();
+        }
+    }
+
+    private void UpdateSummary()
+    {
+        int enabled = Items.Count(i => i.IsEnabled);
+        SummaryText = $"{Items.Count} program i autostart · {enabled} aktiverade · {Items.Count - enabled} inaktiverade";
+    }
+
+    private void OpenLocation()
+    {
+        string? file = SelectedItem?.Entry.FilePath;
+        if (file is null || !File.Exists(file))
+        {
+            Dialog.Show("Filen hittades inte", "Programfilen finns inte längre på datorn.");
+            return;
+        }
+
+        // Öppnar Utforskaren med filen markerad.
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true });
+    }
+}

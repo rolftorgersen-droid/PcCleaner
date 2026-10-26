@@ -20,6 +20,11 @@ Klicka **Analysera** för att se hur mycket som kan rensas, välj kategorier och
 - Avinstallera via programmets egen avinstallation
 - Öppna programmets installationsmapp
 
+**Autostart**
+- Program som startar vid inloggning, från registret och autostartmapparna
+- Slå av och på med ett reglage, på samma sätt som Aktivitetshanteraren gör, så att ändringen syns även där och alltid kan ångras
+- Visa programfilen i Utforskaren
+
 ## Krav
 
 - Windows 10 eller 11
@@ -41,6 +46,8 @@ Programmet startar som vanlig användare. Systemkategorierna låses upp med knap
 src/PcCleaner/
   Core/Cleaning/   Rensningskategorier och filhantering
   Core/Programs/   Läsning av installerade program och avinstallation
+  Core/Startup/    Program som startar automatiskt
+  Dialogs/         Dialogrutor i programmets stil
   ViewModels/      Logik för sidorna (MVVM)
   Views/           Sidornas utseende (XAML)
   Themes/          Färger och stilar
