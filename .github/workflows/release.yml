@@ -1,14 +1,14 @@
 name: Release
 
 # Bygger installationsfilen.
-# - Vid en versionstagg (t.ex. v0.2.0) publiceras den som en Release på GitHub.
+# - När en release publiceras på GitHub (Releases → Draft a new release, med en
+#   tagg som v0.3.0) byggs installationsfilen och läggs till i den releasen.
 # - Kan också köras för hand under Actions → Release → Run workflow; då hamnar
-#   filen bara som en nedladdningsbar artefakt på körningen.
+#   filen som en nedladdningsbar artefakt på körningen.
 
 on:
-  push:
-    tags:
-      - "v*"
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -63,12 +63,12 @@ jobs:
           name: PcCleaner-Setup-${{ steps.version.outputs.value }}
           path: dist/*.exe
 
-      - name: Publicera release
-        if: github.ref_type == 'tag'
+      - name: Lägg till i releasen
+        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $setup = (Get-ChildItem dist\*.exe).FullName
-          gh release create $env:GITHUB_REF_NAME $setup --title "PcCleaner ${{ steps.version.outputs.value }}" --generate-notes
+          gh release upload $env:GITHUB_REF_NAME $setup --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

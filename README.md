@@ -33,9 +33,9 @@ Installationsfilen är inte kodsignerad, så Windows SmartScreen kan visa "Windo
 
 ## Släppa en ny version
 
-1. Ändra `<Version>` i `src/PcCleaner/PcCleaner.csproj`.
-2. Skapa en tagg med samma nummer, t.ex. `v0.3.0`, och pusha den.
-3. GitHub bygger installationsfilen och lägger upp den under Releases.
+1. Ändra `<Version>` i `src/PcCleaner/PcCleaner.csproj` och pusha.
+2. På GitHub: **Releases → Draft a new release**. Skriv en ny tagg med samma nummer, t.ex. `v0.3.0`, och klicka **Publish release**.
+3. Efter några minuter har GitHub byggt installationsfilen och lagt till den i releasen.
 
 ## Krav för utveckling
 
