@@ -1,5 +1,6 @@
 using PcCleaner.Core;
 using PcCleaner.Core.Cleaning;
+using PcCleaner.Dialogs;
 using PcCleaner.Mvvm;
 
 namespace PcCleaner.ViewModels;
@@ -21,13 +22,15 @@ public sealed class CleanCategoryViewModel : ObservableObject
     private CategoryState _state;
     private ScanResult? _scan;
     private CleanResult? _clean;
+    private int _cleanedSoFar;
 
-    public CleanCategoryViewModel(CleanTarget target, bool isAdmin)
+    public CleanCategoryViewModel(CleanTarget target, bool isAdmin, bool? savedSelection)
     {
         Target = target;
         IsEnabled = !target.RequiresAdmin || isAdmin;
-        _isSelected = IsEnabled && target.SelectedByDefault;
+        _isSelected = IsEnabled && (savedSelection ?? target.SelectedByDefault);
         _state = IsEnabled ? CategoryState.NotScanned : CategoryState.RequiresAdmin;
+        DetailsCommand = new AsyncRelayCommand(ShowDetailsAsync, () => !IsWorking);
     }
 
     public CleanTarget Target { get; }
@@ -37,6 +40,11 @@ public sealed class CleanCategoryViewModel : ObservableObject
     public string Description => Target.Description;
 
     public bool IsEnabled { get; }
+
+    public AsyncRelayCommand DetailsCommand { get; }
+
+    /// <summary>Visar en liten markering när filerna flyttas till papperskorgen.</summary>
+    public bool UsesRecycleBin => Target.UsesRecycleBin;
 
     public bool IsSelected
     {
@@ -62,14 +70,21 @@ public sealed class CleanCategoryViewModel : ObservableObject
     /// <summary>Det som senaste analysen hittade, eller 0 om den inte är analyserad.</summary>
     public long FoundBytes => State == CategoryState.Scanned ? _scan?.Bytes ?? 0 : 0;
 
+    /// <summary>Antal filer som senaste analysen hittade.</summary>
+    public int FoundFiles => State == CategoryState.Scanned ? _scan?.Files ?? 0 : 0;
+
+    public bool SizeUnknown => State == CategoryState.Scanned && _scan is { SizeUnknown: true };
+
     public bool HasSomethingToClean => State == CategoryState.Scanned && _scan is { Files: > 0 };
 
     public string StatusText => State switch
     {
         CategoryState.NotScanned => "Inte analyserad",
         CategoryState.Scanning => "Analyserar…",
+        CategoryState.Cleaning when _cleanedSoFar > 0 => $"Rensar… {FileCount(_cleanedSoFar)}",
         CategoryState.Cleaning => "Rensar…",
         CategoryState.RequiresAdmin => "Kräver administratör",
+        CategoryState.Scanned when _scan is { SizeUnknown: true } => "Storleken visas efter rensningen",
         CategoryState.Scanned when _scan is { Files: > 0 } scan =>
             $"{ByteSize.Format(scan.Bytes)} · {FileCount(scan.Files)}",
         CategoryState.Scanned => "Inget att rensa",
@@ -79,7 +94,26 @@ public sealed class CleanCategoryViewModel : ObservableObject
 
     public void BeginScan() => State = CategoryState.Scanning;
 
-    public void BeginClean() => State = CategoryState.Cleaning;
+    public void BeginClean()
+    {
+        _cleanedSoFar = 0;
+        State = CategoryState.Cleaning;
+    }
+
+    /// <summary>Uppdateras under rensningen med antal behandlade filer.</summary>
+    public void ReportCleaned(int files)
+    {
+        _cleanedSoFar = files;
+        OnPropertyChanged(nameof(StatusText));
+    }
+
+    /// <summary>Analysen avbröts innan den här kategorin hann bli klar.</summary>
+    public void ResetScan()
+    {
+        _scan = null;
+        State = IsEnabled ? CategoryState.NotScanned : CategoryState.RequiresAdmin;
+        OnPropertyChanged(nameof(FoundBytes));
+    }
 
     public void SetScanResult(ScanResult result)
     {
@@ -98,10 +132,37 @@ public sealed class CleanCategoryViewModel : ObservableObject
         OnPropertyChanged(nameof(FoundBytes));
     }
 
+    private async Task ShowDetailsAsync()
+    {
+        var locations = await Task.Run(() => Target.Locations);
+        var files = await Task.Run(() => Target.LargestFiles(50, CancellationToken.None));
+
+        var items = new List<ListItem>();
+        items.AddRange(locations.Select(l => new ListItem(l, "Mapp som rensas", isChecked: false)));
+        items.AddRange(files.Select(f => new ListItem(
+            System.IO.Path.GetFileName(f.Path),
+            f.Path,
+            f.Modified == DateTime.MinValue ? ByteSize.Format(f.Bytes) : $"{ByteSize.Format(f.Bytes)} · {f.Modified:yyyy-MM-dd}",
+            isChecked: false)));
+
+        string message = Description;
+        if (files.Count > 0)
+        {
+            message += $"\n\nNedan visas mapparna och de {files.Count} största filerna som skulle rensas.";
+        }
+
+        if (Target.UsesRecycleBin)
+        {
+            message += " Filerna flyttas till papperskorgen.";
+        }
+
+        ListWindow.ShowList(Name, message, items, "Det finns inget att rensa i den här kategorin just nu.");
+    }
+
     private static string CleanedText(CleanResult clean)
     {
-        string text = clean.FilesDeleted > 0 ? $"Rensat {ByteSize.Format(clean.BytesFreed)}" : "Rensat";
-        return clean.FilesSkipped > 0 ? $"{text} · {clean.FilesSkipped} används och sparades" : text;
+        string text = clean.BytesFreed > 0 ? $"Rensat {ByteSize.Format(clean.BytesFreed)}" : "Rensat";
+        return clean.FilesSkipped > 0 ? $"{text} · {FileCount(clean.FilesSkipped)} kunde inte tas bort" : text;
     }
 
     private static string FileCount(int files) => files == 1 ? "1 fil" : $"{files:N0} filer";

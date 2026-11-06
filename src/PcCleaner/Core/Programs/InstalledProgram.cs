@@ -1,5 +1,15 @@
 namespace PcCleaner.Core.Programs;
 
+/// <summary>Vilken sorts program det är.</summary>
+public enum ProgramKind
+{
+    /// <summary>Ett vanligt skrivbordsprogram, från Windows lista över installerade program.</summary>
+    Desktop,
+
+    /// <summary>En app från Microsoft Store (eller annan paketerad app).</summary>
+    Store,
+}
+
 /// <summary>Ett installerat program, så som det står i Windows lista över program.</summary>
 public sealed record InstalledProgram(
     string Name,
@@ -9,11 +19,17 @@ public sealed record InstalledProgram(
     long? SizeBytes,
     string? UninstallCommand,
     string? InstallLocation,
-    bool IsPerUser)
+    bool IsPerUser,
+    ProgramKind Kind = ProgramKind.Desktop,
+    string? PackageFullName = null)
 {
-    public bool CanUninstall => !string.IsNullOrWhiteSpace(UninstallCommand);
+    public bool CanUninstall => Kind == ProgramKind.Store
+        ? !string.IsNullOrEmpty(PackageFullName)
+        : !string.IsNullOrWhiteSpace(UninstallCommand);
 
     public bool HasInstallLocation => !string.IsNullOrWhiteSpace(InstallLocation);
 
     public string SizeText => SizeBytes is long bytes ? ByteSize.Format(bytes) : "";
+
+    public string KindText => Kind == ProgramKind.Store ? "Store-app" : "Program";
 }

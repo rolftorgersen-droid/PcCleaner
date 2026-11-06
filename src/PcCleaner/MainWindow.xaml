@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:PcCleaner.ViewModels"
         xmlns:views="clr-namespace:PcCleaner.Views"
-        Title="PcCleaner"
+        Title="{Binding WindowTitle}"
         Icon="Assets/app.ico"
-        Width="1080" Height="720"
-        MinWidth="820" MinHeight="560"
+        Width="1120" Height="740"
+        MinWidth="860" MinHeight="580"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource WindowBackgroundBrush}"
         FontFamily="Segoe UI"
@@ -27,6 +27,24 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:StartupViewModel}">
             <views:StartupView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AboutViewModel}">
+            <views:AboutView />
+        </DataTemplate>
+
+        <DataTemplate x:Key="NavigationTemplate" DataType="{x:Type vm:NavigationItem}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Glyph}"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="16"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Title}"
+                           Margin="12,0,0,0"
+                           VerticalAlignment="Center" />
+            </StackPanel>
         </DataTemplate>
     </Window.Resources>
 
@@ -53,37 +71,63 @@
                 </StackPanel>
 
                 <TextBlock DockPanel.Dock="Bottom"
-                           Margin="8,0,0,0"
+                           Margin="8,10,0,0"
                            Text="{Binding VersionText}"
                            Style="{StaticResource SubtleText}"
                            FontSize="12" />
 
-                <ListBox ItemsSource="{Binding NavigationItems}"
-                         SelectedItem="{Binding SelectedItem}"
+                <ListBox DockPanel.Dock="Bottom"
+                         ItemsSource="{Binding FooterItems}"
+                         SelectedItem="{Binding SelectedFooterItem}"
                          ItemContainerStyle="{StaticResource NavigationListItem}"
+                         ItemTemplate="{StaticResource NavigationTemplate}"
                          Background="Transparent"
-                         BorderThickness="0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:NavigationItem}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding Glyph}"
-                                           FontFamily="{StaticResource IconFont}"
-                                           FontSize="16"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Title}"
-                                           Margin="12,0,0,0"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                         BorderThickness="0" />
+
+                <ListBox ItemsSource="{Binding NavigationItems}"
+                         SelectedItem="{Binding SelectedNavigationItem}"
+                         ItemContainerStyle="{StaticResource NavigationListItem}"
+                         ItemTemplate="{StaticResource NavigationTemplate}"
+                         Background="Transparent"
+                         BorderThickness="0" />
             </DockPanel>
         </Border>
 
-        <!-- Vald sida -->
-        <ContentControl Grid.Column="1"
-                        Margin="32,28,32,24"
-                        Content="{Binding SelectedItem.Page}"
-                        Focusable="False" />
+        <DockPanel Grid.Column="1">
+            <!-- Ny version -->
+            <Border DockPanel.Dock="Top"
+                    DataContext="{Binding Update}"
+                    Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}"
+                    Background="{StaticResource InfoBackgroundBrush}"
+                    BorderBrush="{StaticResource InfoBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,10">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Installera nu" Command="{Binding InstallCommand}" Style="{StaticResource PrimaryButton}" Padding="14,6" />
+                        <Button Content="Nyheter" Command="{Binding NotesCommand}" Style="{StaticResource SecondaryButton}" Padding="12,6" Margin="8,0,0,0" />
+                        <Button Content="Senare" Command="{Binding LaterCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
+                        <Button Content="Hoppa över" Command="{Binding SkipCommand}" Style="{StaticResource LinkButton}"
+                                ToolTip="Påminn inte om den här versionen" />
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="18"
+                               Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Text}" Style="{StaticResource SubtleText}" FontSize="13"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="4" Margin="0,6,0,0"
+                                     MaxWidth="420" HorizontalAlignment="Stretch" BorderThickness="0"
+                                     Background="{StaticResource HoverBrush}" Foreground="{StaticResource AccentBrush}"
+                                     Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Vald sida -->
+            <ContentControl Margin="32,28,32,24"
+                            Content="{Binding SelectedItem.Page}"
+                            Focusable="False" />
+        </DockPanel>
     </Grid>
 </Window>

@@ -1,0 +1,106 @@
+<Window x:Class="PcCleaner.Dialogs.ListWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dialogs="clr-namespace:PcCleaner.Dialogs"
+        Width="720" Height="560"
+        MinWidth="480" MinHeight="320"
+        ResizeMode="CanResizeWithGrip"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/app.ico"
+        Background="{StaticResource WindowBackgroundBrush}"
+        FontFamily="Segoe UI"
+        FontSize="14"
+        Foreground="{StaticResource TextBrush}">
+
+    <DockPanel>
+        <!-- Knappar -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{StaticResource CardBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="20,12">
+            <DockPanel>
+                <StackPanel x:Name="SelectButtons" DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button Content="Markera alla" Style="{StaticResource LinkButton}" Click="OnSelectAll" />
+                    <Button Content="Avmarkera alla" Style="{StaticResource LinkButton}" Click="OnSelectNone" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="SecondaryButton"
+                            Style="{StaticResource SecondaryButton}"
+                            IsCancel="True"
+                            MinWidth="96"
+                            Click="OnSecondary" />
+                    <Button x:Name="PrimaryButton"
+                            Style="{StaticResource PrimaryButton}"
+                            MinWidth="96"
+                            Margin="8,0,0,0"
+                            Click="OnPrimary" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Rubrik -->
+        <StackPanel DockPanel.Dock="Top" Margin="24,20,24,12">
+            <TextBlock x:Name="TitleText" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="MessageText" Style="{StaticResource SubtleText}" Margin="0,6,0,0" />
+        </StackPanel>
+
+        <!-- Lista -->
+        <Border Style="{StaticResource Card}" Margin="24,0,24,16">
+            <Grid>
+                <TextBlock x:Name="EmptyText"
+                           Style="{StaticResource SubtleText}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed" />
+                <ListBox x:Name="Items"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="14,8" />
+                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                            <Setter Property="BorderThickness" Value="0,0,0,1" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type dialogs:ListItem}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding IsChecked}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,12,0"
+                                          Visibility="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" />
+                                    <TextBlock Text="{Binding Detail}"
+                                               Style="{StaticResource SubtleText}"
+                                               FontSize="12"
+                                               TextWrapping="NoWrap"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Detail}"
+                                               Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Side}"
+                                           Style="{StaticResource SubtleText}"
+                                           TextWrapping="NoWrap"
+                                           VerticalAlignment="Center"
+                                           Margin="16,0,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </DockPanel>
+</Window>

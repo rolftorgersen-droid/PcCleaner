@@ -23,6 +23,11 @@
                            Margin="0,4,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Avbryt"
+                        Command="{Binding CancelCommand}"
+                        Style="{StaticResource SecondaryButton}"
+                        Margin="0,0,8,0"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                 <Button Content="Analysera"
                         Command="{Binding AnalyzeCommand}"
                         Style="{StaticResource SecondaryButton}" />
@@ -36,7 +41,12 @@
         <!-- Diskutrymme -->
         <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock Text="{Binding DriveText}" />
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding HistoryText}"
+                               Style="{StaticResource SubtleText}" FontSize="12"
+                               TextWrapping="NoWrap" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    <TextBlock Text="{Binding DriveText}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
                 <ProgressBar Value="{Binding DriveUsedPercent, Mode=OneWay}"
                              Maximum="100"
                              Height="6"
@@ -57,12 +67,14 @@
         <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0">
             <DockPanel>
                 <ProgressBar DockPanel.Dock="Right"
-                             Width="120" Height="4"
-                             IsIndeterminate="True"
+                             Width="200" Height="6"
+                             Value="{Binding Progress, Mode=OneWay}"
+                             Maximum="100"
                              BorderThickness="0"
-                             Background="Transparent"
+                             Background="{StaticResource HoverBrush}"
                              Foreground="{StaticResource AccentBrush}"
                              VerticalAlignment="Center"
+                             Margin="16,0,0,0"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                 <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" TextWrapping="Wrap" />
             </DockPanel>
@@ -80,6 +92,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
 
                                     <CheckBox IsChecked="{Binding IsSelected}"
@@ -88,7 +101,15 @@
                                               Margin="0,0,14,0" />
 
                                     <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4"
+                                                    Background="{StaticResource AccentSoftBrush}"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{Binding UsesRecycleBin, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="Till papperskorgen" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                                            </Border>
+                                        </StackPanel>
                                         <TextBlock Text="{Binding Description}"
                                                    Style="{StaticResource SubtleText}"
                                                    FontSize="13"
@@ -101,6 +122,14 @@
                                                TextWrapping="NoWrap"
                                                VerticalAlignment="Center"
                                                Margin="16,0,0,0" />
+
+                                    <Button Grid.Column="3"
+                                            Content="Detaljer"
+                                            Command="{Binding DetailsCommand}"
+                                            Style="{StaticResource LinkButton}"
+                                            IsEnabled="{Binding IsEnabled}"
+                                            VerticalAlignment="Center"
+                                            Margin="8,0,0,0" />
                                 </Grid>
                                 <Border.Style>
                                     <Style TargetType="Border">

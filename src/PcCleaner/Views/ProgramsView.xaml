@@ -31,7 +31,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Grid MaxWidth="360" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <Grid Width="300">
                 <TextBox x:Name="Search"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource SearchBox}"
@@ -59,6 +60,14 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
+                <ComboBox ItemsSource="{Binding Filters}"
+                          SelectedItem="{Binding SelectedFilter}"
+                          DisplayMemberPath="Title"
+                          MinWidth="200"
+                          Margin="8,0,0,0"
+                          Padding="8,6"
+                          VerticalContentAlignment="Center" />
+            </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="Uppdatera"
@@ -75,8 +84,14 @@
             </StackPanel>
         </Grid>
 
-        <!-- Sammanfattning -->
+        <!-- Sammanfattning och export -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                <Button Content="Exportera CSV" Command="{Binding ExportCsvCommand}" Style="{StaticResource LinkButton}"
+                        ToolTip="Spara listan som visas för Excel" />
+                <Button Content="Exportera PDF" Command="{Binding ExportPdfCommand}" Style="{StaticResource LinkButton}"
+                        ToolTip="Spara listan som visas som PDF" />
+            </StackPanel>
             <ProgressBar DockPanel.Dock="Right"
                          Width="120" Height="4"
                          IsIndeterminate="True"
@@ -140,6 +155,7 @@
                     <DataGridTextColumn Header="Namn" Binding="{Binding Name}" Width="2*" />
                     <DataGridTextColumn Header="Utgivare" Binding="{Binding Publisher}" Width="1.4*" />
                     <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="110" />
+                    <DataGridTextColumn Header="Typ" Binding="{Binding KindText}" Width="80" />
                     <DataGridTextColumn Header="Installerat"
                                         Binding="{Binding InstallDate, StringFormat=yyyy-MM-dd}"
                                         Width="100" />

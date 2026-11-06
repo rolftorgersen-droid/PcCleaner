@@ -1,0 +1,33 @@
+# Ändringslogg
+
+Alla viktiga ändringar i PcCleaner dokumenteras här.
+Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
+
+## [1.0.0] – 2026-11-06
+
+- **Nytt**: PcCleaner uppdaterar sig självt. Vid start och var tolfte timme letar programmet efter en ny version på **rolfit.se/program/pccleaner**. Finns en visas en rad överst i fönstret med *Installera nu*, *Nyheter*, *Senare* och *Hoppa över*. Kan stängas av under *Inställningar*.
+- **Nytt**: sidorna **Inställningar** och **Om PcCleaner**. Versionsnumret syns i fönstertiteln, i menyn och under Om.
+- **Nytt**: fler rensningskategorier – cache för **Microsoft Teams, Discord och Spotify**, Service Worker-cache i Chrome, Edge och Brave, **grafikcache** (DirectX, NVIDIA, AMD), **gamla filer i Hämtade filer** (äldre än 90 dagar, flyttas till papperskorgen), **leveransoptimering** och **Windows loggfiler**.
+- **Nytt**: **Windows komponentrensning** (DISM) som eget val. Frigör ofta flera GB men tar 5–20 minuter.
+- **Nytt**: **varning om webbläsaren eller programmet är igång** innan dess cache rensas.
+- **Nytt**: **Avbryt** under analys och rensning, och ett förlopp som visar hur långt det har kommit.
+- **Nytt**: **Detaljer** för varje kategori: vilka mappar som rensas och de 50 största filerna.
+- **Nytt**: **historik** – hur mycket som har frigjorts totalt och när du senast rensade. Valda kategorier sparas till nästa gång.
+- **Nytt**: **rester efter avinstallation**. När ett program är avinstallerat letar PcCleaner efter mappar och registerposter med programmets namn och låter dig välja vad som tas bort. Mappar flyttas till papperskorgen.
+- **Nytt**: **Microsoft Store-appar** visas i programlistan och kan avinstalleras.
+- **Nytt**: **filter** i programlistan (vanliga program, Store-appar, installerade senaste 30 dagarna, stora program) och **export** av listan som **CSV** för Excel eller **PDF**.
+- **Nytt**: **schemalagda uppgifter** och **Store-appar** som startar vid inloggning visas under Autostart och kan slås av och på.
+- **Nytt**: **trasiga autostartposter** (där programmet inte finns kvar) markeras med *Saknas* och kan tas bort.
+- **Nytt**: **loggfil** i `%LocalAppData%\PcCleaner\logg` som hjälper vid felsökning. Alla fel loggas, även de i bakgrunden.
+- **Förbättrat**: om du säger nej i Windows fråga vid *Starta om som administratör* eller vid en avinstallation får du nu ett besked i stället för att ingenting händer.
+- **Ändrat**: installeras för den egna användaren utan administratörsrättigheter och är fristående (.NET behövs inte). En äldre version installerad för alla användare tas bort automatiskt.
+- **Ändrat**: kräver Windows 10 version 2004 eller senare, eller Windows 11.
+
+## [0.2.0] – 2026-10-26
+
+- Fliken **Autostart**: slå av och på program som startar vid inloggning.
+- Installationsfil som byggs när en release publiceras på GitHub.
+
+## [0.1.0] – 2026-10-26
+
+- Första versionen: rensning av temporära filer, papperskorgen, webbläsarcache, miniatyrbilder och kraschrapporter, samt lista över installerade program med avinstallation.

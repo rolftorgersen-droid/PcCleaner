@@ -20,8 +20,9 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
     public StartupViewModel()
     {
         RefreshCommand = new AsyncRelayCommand(LoadAsync, () => !IsBusy);
-        OpenLocationCommand = new RelayCommand(OpenLocation, () => SelectedItem?.Entry.FilePath is not null);
-        RestartAsAdminCommand = new RelayCommand(() => AdminHelper.RestartAsAdmin(Title));
+        OpenLocationCommand = new RelayCommand(OpenLocation, () => SelectedItem?.Entry.FilePath is not null && SelectedItem?.IsBroken == false);
+        RemoveCommand = new RelayCommand(Remove, () => !IsBusy && SelectedItem?.Entry.CanRemove == true);
+        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Title));
     }
 
     public string Title => "Autostart";
@@ -31,6 +32,9 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
     public AsyncRelayCommand RefreshCommand { get; }
 
     public RelayCommand OpenLocationCommand { get; }
+
+    /// <summary>Tar bort en post vars program inte finns kvar.</summary>
+    public RelayCommand RemoveCommand { get; }
 
     public RelayCommand RestartAsAdminCommand { get; }
 
@@ -104,7 +108,38 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
     private void UpdateSummary()
     {
         int enabled = Items.Count(i => i.IsEnabled);
-        SummaryText = $"{Items.Count} program i autostart · {enabled} aktiverade · {Items.Count - enabled} inaktiverade";
+        int broken = Items.Count(i => i.IsBroken);
+        string brokenText = broken > 0 ? $" · {broken} trasiga (programmet finns inte)" : "";
+        SummaryText = $"{Items.Count} program i autostart · {enabled} aktiverade · {Items.Count - enabled} inaktiverade{brokenText}";
+    }
+
+    private void Remove()
+    {
+        if (SelectedItem is not { } item)
+        {
+            return;
+        }
+
+        if (!Dialog.Confirm(
+                $"Ta bort {item.Name}?",
+                $"Programmet som posten startar finns inte längre:\n{item.Command}\n\nPosten tas bort från {item.LocationText.ToLowerInvariant()}.",
+                "Ta bort",
+                DialogKind.Warning))
+        {
+            return;
+        }
+
+        try
+        {
+            StartupManager.Remove(item.Entry);
+            item.PropertyChanged -= OnItemChanged;
+            Items.Remove(item);
+            UpdateSummary();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Dialog.Show("Behörighet saknas", "Posten kan bara tas bort när PcCleaner körs som administratör.", DialogKind.Warning);
+        }
     }
 
     private void OpenLocation()

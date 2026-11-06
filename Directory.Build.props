@@ -1,0 +1,24 @@
+<Project>
+  <!--
+    ===================================================================
+     VERSIONSNUMMER – ändra bara här.
+     Visas i fönstertiteln, i sidomenyn och under "Om PcCleaner".
+     Varje push till main med ett nytt nummer publiceras automatiskt
+     på GitHub och på rolfit.se/program/pccleaner.
+     Följer Semantic Versioning: MAJOR.MINOR.PATCH
+    ===================================================================
+  -->
+  <PropertyGroup>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix></VersionSuffix>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Product>PcCleaner</Product>
+    <Company>Rolf Torgersen</Company>
+    <Authors>Rolf Torgersen</Authors>
+    <Copyright>© 2026 Rolf Torgersen</Copyright>
+    <Description>Städar datorn: rensar skräpfiler och cache, avinstallerar program med rester och styr vad som startar automatiskt.</Description>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

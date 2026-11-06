@@ -19,12 +19,16 @@ public static class InstalledProgramProvider
         var programs = new Dictionary<string, InstalledProgram>(StringComparer.OrdinalIgnoreCase);
 
         // 64-bitars program, 32-bitarsprogram och program som bara installerats för den här användaren.
+        // Därefter Microsoft Store-apparna.
         ReadHive(RegistryHive.LocalMachine, RegistryView.Registry64, programs);
         ReadHive(RegistryHive.LocalMachine, RegistryView.Registry32, programs);
         ReadHive(RegistryHive.CurrentUser, RegistryView.Registry64, programs);
         ReadHive(RegistryHive.CurrentUser, RegistryView.Registry32, programs);
 
-        return programs.Values
+        var all = programs.Values.ToList();
+        all.AddRange(StoreApps.GetAll());
+
+        return all
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }

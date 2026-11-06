@@ -21,7 +21,9 @@ public sealed class RecycleBinTarget : CleanTarget
     {
     }
 
-    public override ScanResult Scan()
+    public override IReadOnlyList<string> Locations => ["Papperskorgen på alla enheter"];
+
+    public override ScanResult Scan(CancellationToken ct)
     {
         var info = new SHQUERYRBINFO { cbSize = Marshal.SizeOf<SHQUERYRBINFO>() };
         int hr = SHQueryRecycleBin(null, ref info);
@@ -33,9 +35,9 @@ public sealed class RecycleBinTarget : CleanTarget
         return new ScanResult(info.i64Size, (int)Math.Min(info.i64NumItems, int.MaxValue));
     }
 
-    public override CleanResult Clean()
+    public override CleanResult Clean(IProgress<int>? progress, CancellationToken ct)
     {
-        var before = Scan();
+        var before = Scan(ct);
         if (before.Files == 0)
         {
             return new CleanResult(0, 0, 0);
@@ -47,7 +49,7 @@ public sealed class RecycleBinTarget : CleanTarget
             return new CleanResult(0, 0, before.Files);
         }
 
-        var after = Scan();
+        var after = Scan(CancellationToken.None);
         return new CleanResult(
             Math.Max(0, before.Bytes - after.Bytes),
             Math.Max(0, before.Files - after.Files),

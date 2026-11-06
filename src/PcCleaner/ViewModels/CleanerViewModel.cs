@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using PcCleaner.Core;
 using PcCleaner.Core.Cleaning;
+using PcCleaner.Core.Storage;
 using PcCleaner.Dialogs;
 using PcCleaner.Mvvm;
 
@@ -11,25 +12,43 @@ namespace PcCleaner.ViewModels;
 /// <summary>Sidan där skräpfiler analyseras och rensas.</summary>
 public sealed class CleanerViewModel : ObservableObject
 {
+    private static readonly Dictionary<string, string> ProcessDisplayNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["chrome"] = "Google Chrome",
+        ["msedge"] = "Microsoft Edge",
+        ["brave"] = "Brave",
+        ["firefox"] = "Firefox",
+        ["ms-teams"] = "Teams",
+        ["Teams"] = "Teams",
+        ["discord"] = "Discord",
+        ["Spotify"] = "Spotify",
+    };
+
     private bool _isBusy;
     private string _summaryText = "Klicka på Analysera för att se hur mycket som kan rensas.";
     private string _driveText = "";
     private double _driveUsedPercent;
+    private double _progress;
+    private string _historyText = CleanHistory.SummaryText;
+    private CancellationTokenSource? _cts;
 
     public CleanerViewModel()
     {
         IsAdmin = AdminHelper.IsRunningAsAdmin;
 
+        var saved = AppSettings.Current.CategorySelection;
         foreach (var target in CleanTargets.CreateDefault().Where(t => t.IsAvailable))
         {
-            var category = new CleanCategoryViewModel(target, IsAdmin);
+            bool? selection = saved.TryGetValue(target.Name, out bool s) ? s : null;
+            var category = new CleanCategoryViewModel(target, IsAdmin, selection);
             category.PropertyChanged += OnCategoryChanged;
             Categories.Add(category);
         }
 
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => !IsBusy);
         CleanCommand = new AsyncRelayCommand(CleanAsync, () => !IsBusy && SelectedToClean.Any());
-        RestartAsAdminCommand = new RelayCommand(() => AdminHelper.RestartAsAdmin(Title));
+        CancelCommand = new RelayCommand(Cancel, () => IsBusy && _cts is { IsCancellationRequested: false });
+        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Title));
 
         UpdateDriveInfo();
     }
@@ -41,6 +60,8 @@ public sealed class CleanerViewModel : ObservableObject
     public AsyncRelayCommand AnalyzeCommand { get; }
 
     public AsyncRelayCommand CleanCommand { get; }
+
+    public RelayCommand CancelCommand { get; }
 
     public RelayCommand RestartAsAdminCommand { get; }
 
@@ -54,10 +75,23 @@ public sealed class CleanerViewModel : ObservableObject
         private set => SetProperty(ref _isBusy, value);
     }
 
+    /// <summary>Förlopp 0–100 för pågående analys eller rensning.</summary>
+    public double Progress
+    {
+        get => _progress;
+        private set => SetProperty(ref _progress, value);
+    }
+
     public string SummaryText
     {
         get => _summaryText;
         private set => SetProperty(ref _summaryText, value);
+    }
+
+    public string HistoryText
+    {
+        get => _historyText;
+        private set => SetProperty(ref _historyText, value);
     }
 
     public string DriveText
@@ -75,17 +109,43 @@ public sealed class CleanerViewModel : ObservableObject
     private IEnumerable<CleanCategoryViewModel> SelectedToClean =>
         Categories.Where(c => c.IsSelected && c.HasSomethingToClean);
 
+    private void Cancel()
+    {
+        _cts?.Cancel();
+        SummaryText = "Avbryter…";
+    }
+
     private async Task AnalyzeAsync()
     {
         IsBusy = true;
-        SummaryText = "Analyserar…";
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+        var toScan = Categories.Where(c => c.IsEnabled).ToList();
+        Progress = 0;
         try
         {
-            foreach (var category in Categories.Where(c => c.IsEnabled))
+            for (int i = 0; i < toScan.Count; i++)
             {
+                var category = toScan[i];
+                SummaryText = $"Analyserar {category.Name}…";
                 category.BeginScan();
-                var result = await Task.Run(category.Target.Scan);
-                category.SetScanResult(result);
+                try
+                {
+                    var result = await Task.Run(() => category.Target.Scan(ct), ct);
+                    category.SetScanResult(result);
+                }
+                catch (OperationCanceledException)
+                {
+                    foreach (var rest in toScan.Skip(i))
+                    {
+                        rest.ResetScan();
+                    }
+
+                    SummaryText = "Analysen avbröts.";
+                    return;
+                }
+
+                Progress = 100.0 * (i + 1) / toScan.Count;
             }
 
             UpdateSelectionSummary();
@@ -93,48 +153,88 @@ public sealed class CleanerViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            Progress = 0;
+            _cts.Dispose();
+            _cts = null;
         }
     }
 
     private async Task CleanAsync()
     {
         var toClean = SelectedToClean.ToList();
-        long total = toClean.Sum(c => c.FoundBytes);
-
-        bool confirmed = Dialog.Confirm(
-            $"Rensa {ByteSize.Format(total)}?",
-            "Filerna tas bort permanent och kan inte återställas.",
-            "Rensa",
-            DialogKind.Warning);
-        if (!confirmed)
+        if (!ConfirmClean(toClean))
         {
             return;
         }
 
         IsBusy = true;
-        SummaryText = "Rensar…";
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+        Progress = 0;
         long freed = 0;
+        int deleted = 0;
         int skipped = 0;
+        bool cancelled = false;
         try
         {
+            long totalFiles = Math.Max(1, toClean.Sum(c => (long)Math.Max(1, c.FoundFiles)));
+            long doneFiles = 0;
+
             foreach (var category in toClean)
             {
+                if (ct.IsCancellationRequested)
+                {
+                    cancelled = true;
+                    break;
+                }
+
+                SummaryText = $"Rensar {category.Name}…";
                 category.BeginClean();
-                var result = await Task.Run(category.Target.Clean);
+                long before = doneFiles;
+                int expected = Math.Max(1, category.FoundFiles);
+                var progress = new Progress<int>(n =>
+                {
+                    category.ReportCleaned(n);
+                    Progress = 100.0 * (before + Math.Min(n, expected)) / totalFiles;
+                });
+
+                var result = await Task.Run(() => category.Target.Clean(progress, ct));
                 category.SetCleanResult(result);
                 freed += result.BytesFreed;
+                deleted += result.FilesDeleted;
                 skipped += result.FilesSkipped;
+                doneFiles += expected;
+                Progress = 100.0 * doneFiles / totalFiles;
+                Log.Info($"Rensade {category.Name}: {ByteSize.Format(result.BytesFreed)}, {result.FilesDeleted} filer, {result.FilesSkipped} överhoppade.");
             }
+
+            cancelled |= ct.IsCancellationRequested;
         }
         finally
         {
             IsBusy = false;
+            Progress = 0;
+            _cts.Dispose();
+            _cts = null;
             UpdateDriveInfo();
+        }
+
+        if (deleted > 0 || freed > 0)
+        {
+            CleanHistory.Add(new CleanRecord(DateTime.Now, freed, deleted));
+            HistoryText = CleanHistory.SummaryText;
         }
 
         string skippedText = skipped > 0
             ? $"{skipped:N0} filer används av andra program och sparades."
             : "";
+
+        if (cancelled)
+        {
+            SummaryText = $"Rensningen avbröts. {ByteSize.Format(freed)} hann frigöras.";
+            return;
+        }
+
         SummaryText = $"Klart! {ByteSize.Format(freed)} frigjordes. {skippedText}".TrimEnd();
 
         Dialog.Show(
@@ -145,10 +245,71 @@ public sealed class CleanerViewModel : ObservableObject
             DialogKind.Success);
     }
 
+    /// <summary>Frågar före rensningen och varnar för program som är igång.</summary>
+    private bool ConfirmClean(List<CleanCategoryViewModel> toClean)
+    {
+        long total = toClean.Sum(c => c.FoundBytes);
+        bool unknown = toClean.Any(c => c.SizeUnknown);
+        string title = unknown
+            ? total > 0 ? $"Rensa minst {ByteSize.Format(total)}?" : "Starta rensningen?"
+            : $"Rensa {ByteSize.Format(total)}?";
+
+        var lines = new List<string>();
+        var permanent = toClean.Where(c => !c.UsesRecycleBin).ToList();
+        var recycled = toClean.Where(c => c.UsesRecycleBin).ToList();
+        if (permanent.Count > 0)
+        {
+            lines.Add("Filerna tas bort permanent och kan inte återställas.");
+        }
+
+        if (recycled.Count > 0)
+        {
+            lines.Add($"{string.Join(", ", recycled.Select(c => c.Name))}: filerna flyttas till papperskorgen.");
+        }
+
+        if (toClean.Any(c => c.Target is ComponentCleanupTarget))
+        {
+            lines.Add("Windows komponentrensning kan ta 5–20 minuter.");
+        }
+
+        if (!Dialog.Confirm(title, string.Join("\n\n", lines), "Rensa", DialogKind.Warning))
+        {
+            return false;
+        }
+
+        if (!AppSettings.Current.WarnWhenProgramsRunning)
+        {
+            return true;
+        }
+
+        var running = toClean
+            .SelectMany(c => c.Target.RunningProcesses())
+            .Select(p => ProcessDisplayNames.TryGetValue(p, out string? name) ? name : p)
+            .Distinct()
+            .ToList();
+        if (running.Count == 0)
+        {
+            return true;
+        }
+
+        return Dialog.Confirm(
+            $"{string.Join(", ", running)} är igång",
+            "Filer som används av ett öppet program kan inte tas bort. Stäng programmen först för bästa resultat, eller rensa ändå så tas resten bort.",
+            "Rensa ändå",
+            DialogKind.Warning);
+    }
+
     private void OnCategoryChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CleanCategoryViewModel.IsSelected) && !IsBusy &&
-            Categories.Any(c => c.State == CategoryState.Scanned))
+        if (e.PropertyName != nameof(CleanCategoryViewModel.IsSelected) || sender is not CleanCategoryViewModel category)
+        {
+            return;
+        }
+
+        AppSettings.Current.CategorySelection[category.Name] = category.IsSelected;
+        AppSettings.Current.Save();
+
+        if (!IsBusy && Categories.Any(c => c.State == CategoryState.Scanned))
         {
             UpdateSelectionSummary();
         }
@@ -156,10 +317,16 @@ public sealed class CleanerViewModel : ObservableObject
 
     private void UpdateSelectionSummary()
     {
-        long total = SelectedToClean.Sum(c => c.FoundBytes);
-        SummaryText = total > 0
-            ? $"{ByteSize.Format(total)} kan rensas bland de valda kategorierna."
-            : "Det finns inget att rensa bland de valda kategorierna.";
+        var selected = SelectedToClean.ToList();
+        long total = selected.Sum(c => c.FoundBytes);
+        bool unknown = selected.Any(c => c.SizeUnknown);
+        SummaryText = (total > 0, unknown) switch
+        {
+            (true, false) => $"{ByteSize.Format(total)} kan rensas bland de valda kategorierna.",
+            (true, true) => $"Minst {ByteSize.Format(total)} kan rensas bland de valda kategorierna.",
+            (false, true) => "Komponentrensningens storlek visas efter rensningen.",
+            _ => "Det finns inget att rensa bland de valda kategorierna.",
+        };
     }
 
     private void UpdateDriveInfo()

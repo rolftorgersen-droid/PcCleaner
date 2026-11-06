@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Windows 10 2004 eller senare: behövs för att läsa Microsoft Store-appar. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -11,11 +12,15 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RootNamespace>PcCleaner</RootNamespace>
     <AssemblyName>PcCleaner</AssemblyName>
-    <Product>PcCleaner</Product>
-    <Version>0.2.0</Version>
+    <!-- Versionen sätts i Directory.Build.props. -->
     <!-- Låter projektet byggas även utanför Windows (t.ex. i CI). -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- PDF-export av programlistan. -->
+    <PackageReference Include="QuestPDF" Version="2025.*" />
+  </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\app.ico" />

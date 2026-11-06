@@ -2,25 +2,36 @@ using System.Diagnostics;
 using System.IO;
 using System.Security;
 using Microsoft.Win32;
+using PcCleaner.Core.Programs;
 
 namespace PcCleaner.Core.Startup;
 
 /// <summary>
 /// Läser och ändrar program som startar automatiskt.
 ///
-/// Program stängs av på samma sätt som i Aktivitetshanteraren: posten ligger
-/// kvar, men Windows får en markering under "StartupApproved" om att den inte
-/// ska startas. Det går därför alltid att slå på programmet igen, och
-/// ändringen syns även i Aktivitetshanteraren och i Windows inställningar.
+/// Program i registret och autostartmapparna stängs av på samma sätt som i
+/// Aktivitetshanteraren: posten ligger kvar, men Windows får en markering under
+/// "StartupApproved" om att den inte ska startas. Det går därför alltid att slå på
+/// programmet igen, och ändringen syns även i Aktivitetshanteraren och i Windows
+/// inställningar. Schemalagda uppgifter stängs av i Schemaläggaren, och Store-appar
+/// på samma sätt som i Windows inställningar för autostart.
 /// </summary>
 public static class StartupManager
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+    private const string StoreStateKey = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\";
 
     // Första byten i Windows markering: jämnt tal betyder påslagen, udda avstängd.
     private const byte EnabledFlag = 0x02;
     private const byte DisabledFlag = 0x03;
+
+    // Värden för Store-appars autostart.
+    private const int StoreDisabled = 0;
+    private const int StoreDisabledByUser = 1;
+    private const int StoreEnabled = 2;
+    private const int StoreDisabledByPolicy = 3;
+    private const int StoreEnabledByPolicy = 4;
 
     public static IReadOnlyList<StartupEntry> GetAll()
     {
@@ -35,6 +46,8 @@ public static class StartupManager
 
         ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup), StartupSource.UserFolder, entries);
         ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), StartupSource.CommonFolder, entries);
+        ReadScheduledTasks(entries);
+        ReadStoreApps(entries);
 
         return entries
             .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -43,6 +56,72 @@ public static class StartupManager
 
     /// <summary>Slår på eller stänger av en post. Kastar UnauthorizedAccessException utan behörighet.</summary>
     public static void SetEnabled(StartupEntry entry, bool enabled)
+    {
+        switch (entry.Source)
+        {
+            case StartupSource.ScheduledTask:
+                ScheduledTasks.SetEnabled(entry.ApprovalName, enabled);
+                break;
+
+            case StartupSource.StoreApp:
+                using (var key = Registry.CurrentUser.CreateSubKey(StoreStateKey + entry.ApprovalName.Replace('|', '\\'), writable: true))
+                {
+                    key.SetValue("State", enabled ? StoreEnabled : StoreDisabledByUser, RegistryValueKind.DWord);
+                }
+
+                break;
+
+            default:
+                SetApproved(entry, enabled);
+                break;
+        }
+
+        Log.Info($"Autostart {(enabled ? "på" : "av")}: {entry.Name} ({entry.LocationText})");
+    }
+
+    /// <summary>
+    /// Tar bort en post vars program inte finns kvar. Genvägar flyttas till papperskorgen.
+    /// Kastar UnauthorizedAccessException utan behörighet.
+    /// </summary>
+    public static void Remove(StartupEntry entry)
+    {
+        switch (entry.Source)
+        {
+            case StartupSource.UserRegistry:
+            case StartupSource.MachineRegistry:
+            case StartupSource.MachineRegistry32:
+            {
+                var (hive, view) = RegistryLocation(entry.Source);
+                using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using var run = baseKey.OpenSubKey(RunKey, writable: true)
+                                ?? throw new InvalidOperationException("Autostartnyckeln finns inte.");
+                run.DeleteValue(entry.ApprovalName, throwOnMissingValue: false);
+                RemoveApproval(entry);
+                break;
+            }
+
+            case StartupSource.UserFolder:
+            case StartupSource.CommonFolder:
+                if (!ShellFiles.MoveToRecycleBin(entry.Command))
+                {
+                    throw new UnauthorizedAccessException("Genvägen kunde inte tas bort.");
+                }
+
+                RemoveApproval(entry);
+                break;
+
+            case StartupSource.ScheduledTask:
+                ScheduledTasks.Delete(entry.ApprovalName);
+                break;
+
+            default:
+                throw new InvalidOperationException("Den här posten kan inte tas bort här.");
+        }
+
+        Log.Info($"Tog bort autostartpost: {entry.Name} ({entry.LocationText})");
+    }
+
+    private static void SetApproved(StartupEntry entry, bool enabled)
     {
         var (hive, subKey) = ApprovalLocation(entry.Source);
 
@@ -57,6 +136,21 @@ public static class StartupManager
         using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
         using var key = baseKey.CreateSubKey(ApprovedKey + subKey, writable: true);
         key.SetValue(entry.ApprovalName, data, RegistryValueKind.Binary);
+    }
+
+    private static void RemoveApproval(StartupEntry entry)
+    {
+        try
+        {
+            var (hive, subKey) = ApprovalLocation(entry.Source);
+            using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+            using var key = baseKey.OpenSubKey(ApprovedKey + subKey, writable: true);
+            key?.DeleteValue(entry.ApprovalName, throwOnMissingValue: false);
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            // Markeringen är inte viktig när posten ändå är borta.
+        }
     }
 
     private static void ReadRegistry(RegistryHive hive, RegistryView view, StartupSource source, List<StartupEntry> entries)
@@ -78,7 +172,8 @@ public static class StartupManager
                     continue;
                 }
 
-                string? file = ResolveFile(command);
+                string parsed = ExpandedFile(command);
+                string? file = Path.IsPathFullyQualified(parsed) && File.Exists(parsed) ? parsed : null;
                 entries.Add(new StartupEntry(
                     name,
                     command,
@@ -86,7 +181,8 @@ public static class StartupManager
                     name,
                     IsEnabled(source, name),
                     GetPublisher(file),
-                    file));
+                    file,
+                    IsBroken: ScheduledTasks.IsMissing(parsed)));
             }
         }
         catch (Exception ex) when (IsExpected(ex))
@@ -112,19 +208,74 @@ public static class StartupManager
                     continue;
                 }
 
+                // För genvägar visas programmet som genvägen pekar på.
+                string? target = file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? ShortcutTarget(file) : null;
+                bool broken = target is not null && ScheduledTasks.IsMissing(target);
+                string? program = target is not null && File.Exists(target) ? target : null;
+
                 entries.Add(new StartupEntry(
                     Path.GetFileNameWithoutExtension(file),
                     file,
                     source,
                     fileName,
                     IsEnabled(source, fileName),
-                    GetPublisher(file),
-                    file));
+                    GetPublisher(program ?? file),
+                    file,
+                    IsBroken: broken));
             }
         }
         catch (Exception ex) when (IsExpected(ex))
         {
             // Mappen går inte att läsa; hoppa över den.
+        }
+    }
+
+    private static void ReadScheduledTasks(List<StartupEntry> entries)
+    {
+        foreach (var task in ScheduledTasks.GetLogonTasks())
+        {
+            string? file = task.ProgramFile is not null && File.Exists(task.ProgramFile) ? task.ProgramFile : null;
+            entries.Add(new StartupEntry(
+                task.Name,
+                task.Command,
+                StartupSource.ScheduledTask,
+                task.Path,
+                task.Enabled,
+                GetPublisher(file),
+                file,
+                IsBroken: ScheduledTasks.IsMissing(task.ProgramFile)));
+        }
+    }
+
+    private static void ReadStoreApps(List<StartupEntry> entries)
+    {
+        foreach (var task in StoreApps.GetStartupTasks())
+        {
+            int? state = null;
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey($@"{StoreStateKey}{task.FamilyName}\{task.TaskId}");
+                state = key?.GetValue("State") as int?;
+            }
+            catch (Exception ex) when (IsExpected(ex))
+            {
+                // Okänt läge; visa manifestets standardvärde.
+            }
+
+            bool enabled = state is null
+                ? task.EnabledByDefault
+                : state is StoreEnabled or StoreEnabledByPolicy;
+            bool locked = state is StoreDisabledByPolicy or StoreEnabledByPolicy;
+
+            entries.Add(new StartupEntry(
+                task.AppName,
+                $"{task.FamilyName} · {task.TaskId}",
+                StartupSource.StoreApp,
+                $"{task.FamilyName}|{task.TaskId}",
+                enabled,
+                string.IsNullOrWhiteSpace(task.Publisher) ? null : task.Publisher,
+                null,
+                IsLocked: locked));
         }
     }
 
@@ -153,23 +304,53 @@ public static class StartupManager
         _ => throw new ArgumentOutOfRangeException(nameof(source)),
     };
 
-    /// <summary>Hittar programfilen i ett kommando, om den finns på disken.</summary>
-    private static string? ResolveFile(string command)
+    private static (RegistryHive Hive, RegistryView View) RegistryLocation(StartupSource source) => source switch
+    {
+        StartupSource.UserRegistry => (RegistryHive.CurrentUser, RegistryView.Registry64),
+        StartupSource.MachineRegistry => (RegistryHive.LocalMachine, RegistryView.Registry64),
+        StartupSource.MachineRegistry32 => (RegistryHive.LocalMachine, RegistryView.Registry32),
+        _ => throw new ArgumentOutOfRangeException(nameof(source)),
+    };
+
+    /// <summary>Programfilen i ett kommando, med miljövariabler utbytta.</summary>
+    private static string ExpandedFile(string command)
     {
         try
         {
-            string file = Environment.ExpandEnvironmentVariables(CommandLine.Split(command).File);
-            return Path.IsPathFullyQualified(file) && File.Exists(file) ? file : null;
+            return Environment.ExpandEnvironmentVariables(CommandLine.Split(command).File);
         }
         catch (ArgumentException)
         {
+            return "";
+        }
+    }
+
+    /// <summary>Vart en genväg (.lnk) pekar, via Windows Script Host.</summary>
+    private static string? ShortcutTarget(string shortcut)
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("WScript.Shell");
+            if (type is null)
+            {
+                return null;
+            }
+
+            dynamic shell = Activator.CreateInstance(type)!;
+            dynamic link = shell.CreateShortcut(shortcut);
+            string target = link.TargetPath;
+            return string.IsNullOrWhiteSpace(target) ? null : Environment.ExpandEnvironmentVariables(target);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"Genvägen {shortcut} kunde inte läsas: {ex.Message}");
             return null;
         }
     }
 
     private static string? GetPublisher(string? file)
     {
-        if (file is null || !file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        if (file is null || !file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(file))
         {
             return null;
         }

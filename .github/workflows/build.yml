@@ -1,19 +1,245 @@
-name: Build
+name: Bygg
 
 on:
   push:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write   # behövs för att skapa releaser
+
+# Byggen körs i tur och ordning, så att två versioner aldrig publiceras samtidigt.
+concurrency:
+  group: bygg-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # FTP-uppgifter till Simply (rolfit.se). Läggs in en gång under Settings → Secrets and variables → Actions.
+      # Saknas de hoppas uppladdningen över, och filerna finns i stället på releasen (rolfit-pccleaner.zip).
+      ROLFIT_FTP_HOST: ${{ secrets.ROLFIT_FTP_HOST }}
+      ROLFIT_FTP_USER: ${{ secrets.ROLFIT_FTP_USER }}
+      ROLFIT_FTP_PASSWORD: ${{ secrets.ROLFIT_FTP_PASSWORD }}
+      # Mappen på servern (från FTP-inloggningens startmapp). Kan ändras med variabeln ROLFIT_FTP_DIR_PCCLEANER.
+      ROLFIT_FTP_DIR: ${{ vars.ROLFIT_FTP_DIR_PCCLEANER || 'public_html/program/pccleaner' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: '10.0.x'
 
-      - name: Build
-        run: dotnet build PcCleaner.slnx -c Release -warnaserror
+      - name: Läs versionsnummer
+        id: ver
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.VersionPrefix | Where-Object { $_ } | Select-Object -First 1
+          $v = "$v".Trim()
+          Write-Host "Version: $v"
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      # Skydd: ett gammalt bygge som körs om ska aldrig publicera en äldre version.
+      # Publicering sker bara om bygget gäller den senaste koden på main och versionen
+      # inte är lägre än den som redan finns på rolfit.se och GitHub.
+      - name: Kontrollera att versionen får publiceras
+        id: guard
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $publish = $true
+          $why = @()
+          function Ver($s) { $s = "$s".Trim().TrimStart('v','V'); $i = $s.IndexOfAny(@('-','+',' ')); if ($i -ge 0) { $s = $s.Substring(0,$i) }; try { [version]$s } catch { [version]'0.0' } }
+
+          if ("${{ github.event_name }}" -ne 'push' -or "${{ github.ref }}" -ne 'refs/heads/main') {
+            $publish = $false; $why += "bygget kommer inte från en push till main"
+          } else {
+            $head = gh api "repos/${{ github.repository }}/commits/main" --jq .sha
+            if ($head -and $head -ne "${{ github.sha }}") {
+              $publish = $false; $why += "det finns nyare kod på main ($($head.Substring(0,7)))"
+            }
+          }
+
+          $latest = gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name 2>$null
+          if ($LASTEXITCODE -eq 0 -and $latest -and (Ver $latest) -gt (Ver $v)) {
+            $publish = $false; $why += "GitHub har redan nyare version $latest"
+          }
+          try {
+            $site = (Invoke-RestMethod "https://rolfit.se/program/pccleaner/version.json?t=$([DateTime]::UtcNow.Ticks)" -TimeoutSec 20).version
+            if ($site -and (Ver $site) -gt (Ver $v)) { $publish = $false; $why += "rolfit.se har redan nyare version $site" }
+            Write-Host "rolfit.se har version: $site"
+          } catch { Write-Host "Kunde inte läsa rolfit.se/program/pccleaner/version.json (ingen fara, första gången finns den inte)" }
+
+          if ($publish) {
+            Write-Host "Version $v publiceras."
+          } else {
+            $msg = "Version $v publiceras INTE: " + ($why -join '; ') + ". Programmet byggs ändå, men varken release eller rolfit.se ändras."
+            Write-Host "::warning::$msg"
+            "## Publiceras inte`n`n$msg" >> $env:GITHUB_STEP_SUMMARY
+          }
+          "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - name: Bygg (Release)
+        run: dotnet build PcCleaner.slnx -c Release
+
+      # Fristående exe: .NET behöver inte vara installerat på datorn.
+      - name: Publicera exe
+        run: >
+          dotnet publish src/PcCleaner/PcCleaner.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none
+          -o publish
+
+      - name: Skapa installationsfil
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+          }
+          # Svensk text i installationsguiden. Följer med nyare Inno Setup; annars hämtas den
+          # (filen har flyttat i Inno Setups repo).
+          $builtIn = Join-Path (Split-Path $iscc) "Languages\Swedish.isl"
+          if (Test-Path $builtIn) {
+            Write-Host "Svenska följer med Inno Setup: $builtIn"
+          } else {
+            foreach ($u in 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Swedish.isl',
+                           'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Swedish.isl') {
+              try { Invoke-WebRequest $u -OutFile installer/Swedish.isl -ErrorAction Stop; Write-Host "Hämtade $u"; break }
+              catch { Write-Host "Fanns inte: $u" }
+            }
+          }
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" "/DPublishDir=..\publish" installer\PcCleaner.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem installer-output
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          retention-days: 3
+          name: PcCleaner-Setup-${{ steps.ver.outputs.version }}
+          path: installer-output/*.exe
+
+      # Varje version får en egen release med installationsfilen (bara vid push till main).
+      - name: Publicera release
+        if: steps.guard.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $tag = "v$v"
+          $exe = "installer-output\PcCleaner-Setup-$v.exe"
+
+          # Ta med ändringarna för versionen från CHANGELOG.md
+          $log = Get-Content CHANGELOG.md -Raw -Encoding utf8
+          $m = [regex]::Match($log, "(?s)## \[$([regex]::Escape($v))\][^\n]*\n(.*?)(?=\n## \[|\z)")
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "PcCleaner $v" }
+          $notes += "`n`n**Installera:** ladda ned ``PcCleaner-Setup-$v.exe`` från https://rolfit.se/program/pccleaner/ eller nedan och kör den. Ingen administratör eller .NET-installation behövs för att installera."
+          Set-Content notes.md $notes -Encoding utf8
+
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $exe --clobber
+          } else {
+            gh release create $tag $exe --title "PcCleaner $v" --notes-file notes.md --target $env:GITHUB_SHA
+          }
+
+      # Filerna till rolfit.se/program/pccleaner/: nedladdningssida, versionsfil, ikon och installationsfil.
+      - name: Skapa filer till rolfit.se
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          python web/build_page.py $v "installer-output/PcCleaner-Setup-$v.exe" rolfit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path rolfit/* -DestinationPath rolfit-pccleaner.zip -Force
+
+      - name: Lägg filerna på releasen
+        if: steps.guard.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ steps.ver.outputs.version }}" rolfit/version.json rolfit-pccleaner.zip --clobber
+
+      # Installationsfilen först, versionsfilen sist – så att ingen dator ser en version som inte finns ännu.
+      - name: Publicera på rolfit.se
+        if: steps.guard.outputs.publish == 'true' && env.ROLFIT_FTP_HOST != ''
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          # Tål att värdet skrivits som en hel adress: "https://ftp.exempel.se/public_html", "ftp.exempel.se:21 " osv.
+          $raw = "$env:ROLFIT_FTP_HOST"
+          $ftpHost = ($raw -replace '\s', '')
+          $ftpHost = $ftpHost -replace '^[A-Za-z][A-Za-z0-9+.-]*://', ''
+          if ($ftpHost.Contains('@')) { $ftpHost = $ftpHost.Substring($ftpHost.LastIndexOf('@') + 1) }
+          $ftpHost = $ftpHost.Split('/')[0]
+          $dir = ("$env:ROLFIT_FTP_DIR" -replace '\\', '/').Trim().Trim('/')
+
+          # Formen på värdet, utan själva namnet (bokstäver → a, siffror → 9), för felsökning.
+          $shape = ($raw -creplace '[A-Za-z]', 'a' -replace '[0-9]', '9' -replace ' ', '␣')
+          if ($ftpHost -notmatch '^[A-Za-z0-9.-]+(:[0-9]+)?$') {
+            $text = "ROLFIT_FTP_HOST ser inte ut som ett servernamn (formen är: '$shape'). Skriv bara servernamnet, t.ex. ftp.exempel.se – utan ftp://, mellanslag eller mappar."
+            Write-Host "::error title=Fel i ROLFIT_FTP_HOST::$text"
+            "## Uppladdningen till rolfit.se misslyckades`n`n$text" >> $env:GITHUB_STEP_SUMMARY
+            exit 1
+          }
+          $base = "ftp://$ftpHost/$dir/"
+          $auth = "$($env:ROLFIT_FTP_USER.Trim()):$($env:ROLFIT_FTP_PASSWORD)"
+          Write-Host "Mapp på servern: $dir"
+
+          function Explain([int]$code) {
+            switch ($code) {
+              6  { "FTP-servern hittades inte. Kontrollera ROLFIT_FTP_HOST (bara servernamnet, t.ex. ftp.exempel.se)." }
+              7  { "Kunde inte ansluta till FTP-servern. Kontrollera ROLFIT_FTP_HOST." }
+              9  { "Servern nekade åtkomst till mappen '$dir'. Mappen finns kanske inte från inloggningens startmapp – prova variabeln ROLFIT_FTP_DIR_PCCLEANER = program/pccleaner." }
+              25 { "Uppladdningen nekades. Kontrollera att FTP-kontot får skriva i mappen '$dir'." }
+              28 { "Tidsgränsen gick ut mot FTP-servern." }
+              35 { "Den krypterade anslutningen (FTPS) misslyckades." }
+              64 { "Servern stödjer inte krypterad FTP (FTPS)." }
+              67 { "Inloggningen misslyckades. Kontrollera ROLFIT_FTP_USER och ROLFIT_FTP_PASSWORD." }
+              78 { "Filen eller mappen hittades inte på servern ('$dir')." }
+              default { "curl avslutades med kod $code." }
+            }
+          }
+
+          # Installationsfilen först, versionsfilen sist – så att ingen dator ser en version som inte finns ännu.
+          foreach ($f in @("rolfit/PcCleaner-Setup-$v.exe", "rolfit/pccleaner-icon.png", "rolfit/index.html", "rolfit/version.json")) {
+            Write-Host "Laddar upp $f"
+            $err = & curl.exe --fail --silent --show-error --ssl-reqd --ftp-create-dirs --ftp-pasv `
+                     --connect-timeout 30 --retry 2 -T $f $base --user $auth 2>&1
+            $code = $LASTEXITCODE
+            if ($code -ne 0) {
+              $text = Explain $code
+              Write-Host "::error title=Uppladdning till rolfit.se misslyckades::$text (curl ${code}: ${err}) Mapp: '$dir'. Formen på ROLFIT_FTP_HOST: '$shape'."
+              "## Uppladdningen till rolfit.se misslyckades`n`n**$text**`n`n``curl $code``: $err" >> $env:GITHUB_STEP_SUMMARY
+              exit 1
+            }
+          }
+          Write-Host "Publicerat: https://rolfit.se/program/pccleaner/"
+
+      - name: Sammanfattning
+        if: always()
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $pub = "${{ steps.guard.outputs.publish }}" -eq 'true'
+          $ftp = "$env:ROLFIT_FTP_HOST" -ne ''
+          @(
+            "## PcCleaner $v",
+            "",
+            "| | |",
+            "|---|---|",
+            "| Version | **$v** |",
+            "| Release på GitHub | $(if ($pub) { 'Ja – v' + $v } else { 'Nej' }) |",
+            "| Uppladdning till rolfit.se | $(if ($pub -and $ftp) { 'Ja – https://rolfit.se/program/pccleaner/' } elseif ($pub) { 'Nej – FTP-uppgifter saknas, ladda upp rolfit-pccleaner.zip för hand' } else { 'Nej' }) |"
+          ) -join "`n" >> $env:GITHUB_STEP_SUMMARY

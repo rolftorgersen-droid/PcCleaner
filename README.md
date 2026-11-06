@@ -7,40 +7,53 @@ Ett enkelt Windows-program för att städa datorn: rensa skräpfiler, tömma pap
 **Rensning**
 - Temporära filer i användarprofilen (filer från senaste dygnet sparas)
 - Papperskorgen
-- Cache för Chrome, Edge, Brave och Firefox (inloggningar och historik påverkas inte)
-- Miniatyrbilder i Utforskaren
-- Felrapporter och kraschdumpar
-- Windows temporära filer och Windows Update-filer (kräver administratör)
+- Cache för Chrome, Edge, Brave, Firefox, Microsoft Teams, Discord och Spotify (inloggningar och historik påverkas inte)
+- Miniatyrbilder, grafikcache (DirectX, NVIDIA, AMD), felrapporter och kraschdumpar
+- Gamla filer i Hämtade filer (äldre än 90 dagar, flyttas till papperskorgen)
+- Kräver administratör: Windows temporära filer, Windows Update-filer, leveransoptimering, Windows loggfiler och Windows komponentrensning (DISM)
 
-Klicka **Analysera** för att se hur mycket som kan rensas, välj kategorier och klicka **Rensa**. Inget tas bort utan att du bekräftar. Filer som används av andra program hoppas över.
+Klicka **Analysera** för att se hur mycket som kan rensas, välj kategorier och klicka **Rensa**. **Detaljer** visar vilka mappar som rensas och de största filerna. Allt kan avbrytas, inget tas bort utan att du bekräftar, och PcCleaner varnar om webbläsaren är igång. Filer som används av andra program hoppas över. Historiken visar hur mycket som har frigjorts.
 
 **Program**
-- Lista över installerade program med utgivare, version, datum och storlek
-- Sök och sortera
-- Avinstallera via programmets egen avinstallation
+- Vanliga program och Microsoft Store-appar med utgivare, version, datum och storlek
+- Sök, filtrera och sortera; exportera listan som CSV (Excel) eller PDF
+- Avinstallera via programmets egen avinstallation – därefter letar PcCleaner efter rester (mappar och registerposter) som du kan välja att ta bort
 - Öppna programmets installationsmapp
 
 **Autostart**
-- Program som startar vid inloggning, från registret och autostartmapparna
+- Program som startar vid inloggning: registret, autostartmapparna, schemalagda uppgifter och Store-appar
 - Slå av och på med ett reglage, på samma sätt som Aktivitetshanteraren gör, så att ändringen syns även där och alltid kan ångras
-- Visa programfilen i Utforskaren
+- Poster vars program inte finns kvar markeras med *Saknas* och kan tas bort
+
+**Inställningar och Om**
+- Automatisk sökning efter nya versioner, varningar, historik och loggfil
 
 ## Installera
 
-Ladda ner den senaste `PcCleaner-Setup-x.y.z.exe` under [Releases](https://github.com/rolftorgersen-droid/PcCleaner/releases) och kör den. .NET följer med, så inget annat behöver installeras.
+Ladda ned installationsprogrammet från **[rolfit.se/program/pccleaner](https://rolfit.se/program/pccleaner/)** och kör det.
+Det installeras för den egna användaren utan administratörsrättigheter, och .NET följer med.
+PcCleaner uppdaterar sig självt (*Installera nu* överst i fönstret).
 
 Installationsfilen är inte kodsignerad, så Windows SmartScreen kan visa "Windows skyddade datorn". Klicka då på **Mer information** och sedan **Kör ändå**.
 
-## Släppa en ny version
+## Publicering (automatisk)
 
-1. Ändra `<Version>` i `src/PcCleaner/PcCleaner.csproj` och pusha.
-2. På GitHub: **Releases → Draft a new release**. Skriv en ny tagg med samma nummer, t.ex. `v0.3.0`, och klicka **Publish release**.
-3. Efter några minuter har GitHub byggt installationsfilen och lagt till den i releasen.
+Varje push till `main` med ett nytt versionsnummer i `Directory.Build.props`:
+1. bygger programmet och installationsfilen,
+2. skapar en release på GitHub med ändringarna från `CHANGELOG.md`,
+3. laddar upp installationsfilen, nedladdningssidan och `version.json` till **rolfit.se/program/pccleaner/** via FTP.
+
+FTP-uppgifterna läggs in en gång under *Settings → Secrets and variables → Actions*:
+`ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER` och `ROLFIT_FTP_PASSWORD` (samma som för NetInfo, CaptureScreen och Looper2).
+Mappen på servern är `public_html/program/pccleaner` och kan ändras med variabeln `ROLFIT_FTP_DIR_PCCLEANER`.
+Saknas uppgifterna finns filerna i stället som `rolfit-pccleaner.zip` på releasen och kan laddas upp för hand.
+
+Ett bygge som inte gäller senaste koden på `main`, eller som har en lägre version än den som redan är publicerad, publiceras aldrig.
 
 ## Krav för utveckling
 
 - Windows 10 eller 11
-- .NET 10 SDK och Visual Studio 2022 17.14 eller senare (för `.slnx`)
+- .NET 10 SDK och Visual Studio 2022 17.14 eller senare, eller Visual Studio 2026 (för `.slnx`)
 
 ## Bygga och köra
 
@@ -55,10 +68,16 @@ Programmet startar som vanlig användare. Systemkategorierna låses upp med knap
 ## Struktur
 
 ```
+Directory.Build.props   Versionsnummer
+CHANGELOG.md            Ändringar per version (visas på rolfit.se)
+installer/              Installationsprogram (Inno Setup)
+web/                    Nedladdningssidan på rolfit.se
 src/PcCleaner/
   Core/Cleaning/   Rensningskategorier och filhantering
   Core/Programs/   Läsning av installerade program och avinstallation
   Core/Startup/    Program som startar automatiskt
+  Core/Storage/    Inställningar och historik
+  Core/Updates/    Automatisk uppdatering
   Dialogs/         Dialogrutor i programmets stil
   ViewModels/      Logik för sidorna (MVVM)
   Views/           Sidornas utseende (XAML)

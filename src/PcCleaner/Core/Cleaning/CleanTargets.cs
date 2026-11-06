@@ -5,9 +5,11 @@ namespace PcCleaner.Core.Cleaning;
 /// <summary>De kategorier som programmet erbjuder att rensa.</summary>
 public static class CleanTargets
 {
-    private static readonly TimeSpan OneDay = TimeSpan.FromHours(24);
+    private static readonly TimeSpan OneDay = TimeSpan.FromDays(1);
 
     private static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+    private static string RoamingAppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
     private static string WindowsDir => Environment.GetFolderPath(Environment.SpecialFolder.Windows);
 
@@ -21,10 +23,22 @@ public static class CleanTargets
 
         new RecycleBinTarget(),
 
-        Chromium("Google Chrome", Path.Combine(LocalAppData, "Google", "Chrome", "User Data")),
-        Chromium("Microsoft Edge", Path.Combine(LocalAppData, "Microsoft", "Edge", "User Data")),
-        Chromium("Brave", Path.Combine(LocalAppData, "BraveSoftware", "Brave-Browser", "User Data")),
+        Chromium("Google Chrome", "chrome", Path.Combine(LocalAppData, "Google", "Chrome", "User Data")),
+        Chromium("Microsoft Edge", "msedge", Path.Combine(LocalAppData, "Microsoft", "Edge", "User Data")),
+        Chromium("Brave", "brave", Path.Combine(LocalAppData, "BraveSoftware", "Brave-Browser", "User Data")),
         Firefox(),
+
+        Teams(),
+        AppCache(
+            "Discord – cache",
+            "discord",
+            "Discord",
+            Path.Combine(RoamingAppData, "discord")),
+        AppCache(
+            "Spotify – cache",
+            "Spotify",
+            "Spotify",
+            Path.Combine(LocalAppData, "Spotify", "Browser")),
 
         new FolderContentsTarget(
             "Miniatyrbilder",
@@ -35,6 +49,19 @@ public static class CleanTargets
             removeEmptyFolders: false),
 
         new FolderContentsTarget(
+            "Grafikcache (shader)",
+            "Förberäknade grafikprogram för spel och appar från DirectX, NVIDIA och AMD. Skapas igen automatiskt, men första starten av ett spel kan gå lite långsammare.",
+            () =>
+            [
+                Path.Combine(LocalAppData, "D3DSCache"),
+                Path.Combine(LocalAppData, "NVIDIA", "DXCache"),
+                Path.Combine(LocalAppData, "NVIDIA", "GLCache"),
+                Path.Combine(LocalAppData, "AMD", "DxCache"),
+                Path.Combine(LocalAppData, "AMD", "DxcCache"),
+            ],
+            selectedByDefault: false),
+
+        new FolderContentsTarget(
             "Felrapporter och kraschdumpar",
             "Rapporter som skapats när program har kraschat.",
             () =>
@@ -42,6 +69,15 @@ public static class CleanTargets
                 Path.Combine(LocalAppData, "Microsoft", "Windows", "WER"),
                 Path.Combine(LocalAppData, "CrashDumps"),
             ]),
+
+        new FolderContentsTarget(
+            "Gamla filer i Hämtade filer",
+            "Filer i mappen Hämtade filer som inte har ändrats på 90 dagar. De flyttas till papperskorgen, så de går att få tillbaka.",
+            () => [ShellFiles.DownloadsFolder],
+            minAge: TimeSpan.FromDays(90),
+            removeEmptyFolders: false,
+            selectedByDefault: false,
+            recycle: true),
 
         new FolderContentsTarget(
             "Windows temporära filer",
@@ -56,38 +92,61 @@ public static class CleanTargets
             () => [Path.Combine(WindowsDir, "SoftwareDistribution", "Download")],
             requiresAdmin: true,
             selectedByDefault: false),
+
+        new FolderContentsTarget(
+            "Leveransoptimering",
+            "Uppdateringar som Windows sparat för att dela med andra datorer. Hämtas igen vid behov.",
+            () => [Path.Combine(WindowsDir, "ServiceProfiles", "NetworkService", "AppData", "Local", "Microsoft", "Windows", "DeliveryOptimization", "Cache")],
+            requiresAdmin: true),
+
+        new FolderContentsTarget(
+            "Windows loggfiler",
+            "Loggfiler i Windows\\Logs som är äldre än en vecka. Behövs bara vid felsökning.",
+            () => [Path.Combine(WindowsDir, "Logs")],
+            pattern: "*.log",
+            minAge: TimeSpan.FromDays(7),
+            removeEmptyFolders: false,
+            requiresAdmin: true,
+            selectedByDefault: false),
+
+        new ComponentCleanupTarget(),
     ];
 
     /// <summary>Cache för webbläsare byggda på Chromium, för alla webbläsarprofiler.</summary>
-    private static FolderContentsTarget Chromium(string browser, string userDataDir) =>
+    private static FolderContentsTarget Chromium(string browser, string process, string userDataDir) =>
         new(
             $"{browser} – cache",
             $"Tillfälligt sparade webbsidor och bilder. Inloggningar och historik påverkas inte. Stäng {browser} först för bästa resultat.",
-            () => ChromiumCacheFolders(userDataDir),
-            isAvailable: () => Directory.Exists(userDataDir));
+            () => ChromiumProfiles(userDataDir).SelectMany(ChromiumCacheFolders),
+            isAvailable: () => Directory.Exists(userDataDir),
+            processNames: [process]);
 
-    private static IEnumerable<string> ChromiumCacheFolders(string userDataDir)
+    private static IEnumerable<string> ChromiumProfiles(string userDataDir)
     {
         if (!Directory.Exists(userDataDir))
         {
-            yield break;
+            return [];
         }
 
-        var profiles = FileSystemSafety
+        return FileSystemSafety
             .Enumerate(() => Directory.EnumerateDirectories(userDataDir))
             .Where(dir =>
             {
                 string name = Path.GetFileName(dir);
                 return name == "Default" || name.StartsWith("Profile ", StringComparison.Ordinal);
-            });
-
-        foreach (var profile in profiles)
-        {
-            yield return Path.Combine(profile, "Cache", "Cache_Data");
-            yield return Path.Combine(profile, "Code Cache");
-            yield return Path.Combine(profile, "GPUCache");
-        }
+            })
+            .ToList();
     }
+
+    /// <summary>Cachemapparna i en Chromium-profil (även Electron-appar och WebView2 ser ut så här).</summary>
+    private static IEnumerable<string> ChromiumCacheFolders(string profile) =>
+    [
+        Path.Combine(profile, "Cache", "Cache_Data"),
+        Path.Combine(profile, "Cache"),
+        Path.Combine(profile, "Code Cache"),
+        Path.Combine(profile, "GPUCache"),
+        Path.Combine(profile, "Service Worker", "CacheStorage"),
+    ];
 
     private static FolderContentsTarget Firefox()
     {
@@ -97,7 +156,32 @@ public static class CleanTargets
             "Tillfälligt sparade webbsidor och bilder. Inloggningar och historik påverkas inte. Stäng Firefox först för bästa resultat.",
             () => FileSystemSafety
                 .Enumerate(() => Directory.Exists(profilesDir) ? Directory.EnumerateDirectories(profilesDir) : Enumerable.Empty<string>())
-                .Select(profile => Path.Combine(profile, "cache2")),
-            isAvailable: () => Directory.Exists(profilesDir));
+                .Select(profile => Path.Combine(profile, "cache2"))
+                .ToList(),
+            isAvailable: () => Directory.Exists(profilesDir),
+            processNames: ["firefox"]);
     }
+
+    /// <summary>Microsoft Teams, både nya Teams (Store-app med WebView2) och klassiska Teams.</summary>
+    private static FolderContentsTarget Teams()
+    {
+        string newTeams = Path.Combine(LocalAppData, "Packages", "MSTeams_8wekyb3d8bbwe", "LocalCache", "Microsoft", "MSTeams", "EBWebView");
+        string classic = Path.Combine(RoamingAppData, "Microsoft", "Teams");
+
+        return new(
+            "Microsoft Teams – cache",
+            "Tillfälligt sparade bilder och sidor i Teams. Inloggning, chattar och filer påverkas inte. Stäng Teams först.",
+            () => ChromiumProfiles(newTeams).SelectMany(ChromiumCacheFolders).Concat(ChromiumCacheFolders(classic)).ToList(),
+            isAvailable: () => Directory.Exists(newTeams) || Directory.Exists(classic),
+            processNames: ["ms-teams", "Teams"]);
+    }
+
+    /// <summary>Cache för en app byggd på Electron/Chromium, t.ex. Discord eller Spotify.</summary>
+    private static FolderContentsTarget AppCache(string name, string process, string app, string folder) =>
+        new(
+            name,
+            $"Tillfälligt sparade bilder och sidor i {app}. Inloggning och inställningar påverkas inte. Stäng {app} först.",
+            () => ChromiumCacheFolders(folder),
+            isAvailable: () => Directory.Exists(folder),
+            processNames: [process]);
 }

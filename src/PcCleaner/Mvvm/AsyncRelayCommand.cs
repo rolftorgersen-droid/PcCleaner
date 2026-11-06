@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using PcCleaner.Core;
 using PcCleaner.Dialogs;
 
 namespace PcCleaner.Mvvm;
@@ -43,6 +44,7 @@ public sealed class AsyncRelayCommand : ICommand
         }
         catch (Exception ex)
         {
+            Log.Error("Fel i kommando", ex);
             Dialog.Show("Något gick fel", ex.Message, DialogKind.Error);
         }
         finally
