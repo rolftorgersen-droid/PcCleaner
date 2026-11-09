@@ -36,6 +36,8 @@ koden kompilerar och att installationsfilen byggs. Ett fel som bara syns vid kö
 - Bygget och publiceringen: `.github/workflows/build.yml`. FTP-uppgifterna finns som hemligheter
   (`ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER`, `ROLFIT_FTP_PASSWORD`).
 - Nedladdningssidan: `web/template.html` + `web/build_page.py` (byggs och laddas upp automatiskt).
-- Kortet på programsidan `rolfit.se/program/` finns redan och visar versionen automatiskt från `version.json`.
+- Kortet på programsidan `rolfit.se/program/`: `web/card.json` (namn, ikon, beskrivning) + `web/program_card.py`.
+  Vid publicering hämtar bygget sidan från servern och lägger in/uppdaterar kortet; andra programs kort lämnas orörda.
+  Versionen på kortet läses automatiskt från `version.json`.
 - Allt som tar bort filer eller program ska vara försiktigt: hellre lämna något kvar än ta bort fel sak. Ändra aldrig skydden för vad som får rensas utan att Rolf uttryckligen ber om det.
 - Bygget körs även vid push till andra grenar än `main`, men publicerar bara från `main`.
