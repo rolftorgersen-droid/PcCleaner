@@ -226,6 +226,22 @@ jobs:
             }
           }
           Write-Host "Publicerat: https://rolfit.se/program/pccleaner/"
+          # Programsidan rolfit.se/program/: lägg till eller uppdatera kortet för PcCleaner (text i web/card.json).
+          # Sidan hämtas från servern, så kort som andra program lagt dit finns kvar.
+          $parent = $dir.Substring(0, $dir.LastIndexOf('/'))
+          $index = "programsida-index.html"
+          & curl.exe --fail --silent --show-error --ssl-reqd --ftp-pasv --connect-timeout 30 --retry 2 "ftp://$ftpHost/$parent/index.html" --user $auth -o $index
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning title=Programsidan::Kunde inte hämta $parent/index.html (curl $LASTEXITCODE) – kortet på rolfit.se/program/ uppdaterades inte."
+          } else {
+            $result = (python web/program_card.py $index | Select-Object -Last 1)
+            if ($LASTEXITCODE -ne 0) { Write-Host "::warning title=Programsidan::program_card.py misslyckades – sidan lämnades orörd." }
+            elseif ($result -eq 'changed') {
+              & curl.exe --fail --silent --show-error --ssl-reqd --ftp-pasv --connect-timeout 30 --retry 2 -T $index "ftp://$ftpHost/$parent/index.html" --user $auth
+              if ($LASTEXITCODE -ne 0) { Write-Host "::warning title=Programsidan::Uppladdningen av programsidan misslyckades (curl $LASTEXITCODE)." }
+              else { Write-Host "Kortet på https://rolfit.se/program/ är uppdaterat." }
+            } else { Write-Host "Kortet på https://rolfit.se/program/ är redan aktuellt." }
+          }
 
       - name: Sammanfattning
         if: always()
