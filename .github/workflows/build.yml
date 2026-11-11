@@ -2,7 +2,10 @@ name: Bygg
 
 on:
   push:
+    branches: [ main ]
+    paths-ignore: [ '**.md', '.gitignore', 'LICENSE*' ]
   pull_request:
+    paths-ignore: [ '**.md', '.gitignore', 'LICENSE*' ]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +14,7 @@ permissions:
 # Byggen körs i tur och ordning, så att två versioner aldrig publiceras samtidigt.
 concurrency:
   group: bygg-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
