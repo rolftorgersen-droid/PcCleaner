@@ -42,6 +42,12 @@ public sealed class SettingsViewModel : ObservableObject, ILoadOnDemand
         set => Change(() => AppSettings.Current.WarnWhenProgramsRunning = value);
     }
 
+    public bool CreateRestorePoint
+    {
+        get => AppSettings.Current.CreateRestorePoint;
+        set => Change(() => AppSettings.Current.CreateRestorePoint = value);
+    }
+
     public bool ScanForLeftovers
     {
         get => AppSettings.Current.ScanForLeftovers;

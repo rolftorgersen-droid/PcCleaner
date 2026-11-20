@@ -7,6 +7,7 @@ using Microsoft.Win32;
 using PcCleaner.Core;
 using PcCleaner.Core.Programs;
 using PcCleaner.Core.Storage;
+using PcCleaner.Core.SystemTools;
 using PcCleaner.Dialogs;
 using PcCleaner.Mvvm;
 
@@ -194,6 +195,13 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
             }
             else
             {
+                if (AppSettings.Current.CreateRestorePoint && AdminHelper.IsRunningAsAdmin)
+                {
+                    SummaryText = "Skapar återställningspunkt…";
+                    var restore = await Task.Run(() => RestorePoint.TryCreate($"PcCleaner – före avinstallation av {program.Name}"));
+                    SummaryText = restore.Message;
+                }
+
                 if (!await Uninstaller.RunAsync(program))
                 {
                     Dialog.Show(

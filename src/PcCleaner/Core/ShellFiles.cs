@@ -12,6 +12,9 @@ public static class ShellFiles
     private const ushort FofAllowUndo = 0x40;
     private const ushort FofNoErrorUi = 0x400;
 
+    // Fråga hellre än att ta bort permanent om något är för stort för papperskorgen.
+    private const ushort FofWantNukeWarning = 0x4000;
+
     private static readonly Guid DownloadsFolderId = new("374DE290-123F-4565-9164-39C4925E467B");
 
     /// <summary>
@@ -30,7 +33,7 @@ public static class ShellFiles
             wFunc = FoDelete,
             // Listan avslutas med två nolltecken; det andra läggs till vid anropet.
             pFrom = path + "\0",
-            fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi,
+            fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofWantNukeWarning,
         };
 
         int result = SHFileOperation(ref op);

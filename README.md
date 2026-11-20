@@ -4,13 +4,25 @@ Ett enkelt Windows-program för att städa datorn: rensa skräpfiler, tömma pap
 
 ## Funktioner
 
+**Översikt**
+- Datorns status: ledigt utrymme, skräp som kan rensas, autostart och programuppdateringar
+- Konkreta förslag och **Snabbrensa** för tillfälliga filer och cache
+
 **Rensning**
 - Temporära filer i användarprofilen (filer från senaste dygnet sparas)
 - Papperskorgen
 - Cache för Chrome, Edge, Brave, Firefox, Microsoft Teams, Discord och Spotify (inloggningar och historik påverkas inte)
 - Miniatyrbilder, grafikcache (DirectX, NVIDIA, AMD), felrapporter och kraschdumpar
 - Gamla filer i Hämtade filer (äldre än 90 dagar, flyttas till papperskorgen)
-- Kräver administratör: Windows temporära filer, Windows Update-filer, leveransoptimering, Windows loggfiler och Windows komponentrensning (DISM)
+- Kräver administratör: Windows temporära filer, Windows Update-filer, leveransoptimering, Windows loggfiler, minnesdumpar, Windows komponentrensning (DISM), tidigare Windows-installation (Windows.old) och gamla återställningspunkter
+- En återställningspunkt skapas före systemrensning och avinstallation
+
+**Diskanalys**
+- Vilka mappar och filer som tar mest plats, med de 200 största filerna på enheten
+- Flytta till papperskorgen; Windows, programmappar och systemfiler är skyddade
+
+**Programuppdateringar**
+- Installerade program med nyare versioner, uppdateras via Windows Pakethanterare (winget)
 
 Klicka **Analysera** för att se hur mycket som kan rensas, välj kategorier och klicka **Rensa**. **Detaljer** visar vilka mappar som rensas och de största filerna. Allt kan avbrytas, inget tas bort utan att du bekräftar, och PcCleaner varnar om webbläsaren är igång. Filer som används av andra program hoppas över. Historiken visar hur mycket som har frigjorts.
 

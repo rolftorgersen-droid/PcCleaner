@@ -24,6 +24,9 @@ public sealed class AppSettings
     /// <summary>Varna innan cache rensas när webbläsaren eller programmet är igång.</summary>
     public bool WarnWhenProgramsRunning { get; set; } = true;
 
+    /// <summary>Skapa en återställningspunkt före systemrensning och avinstallation (kräver administratör).</summary>
+    public bool CreateRestorePoint { get; set; } = true;
+
     /// <summary>Leta efter rester efter en avinstallation.</summary>
     public bool ScanForLeftovers { get; set; } = true;
 

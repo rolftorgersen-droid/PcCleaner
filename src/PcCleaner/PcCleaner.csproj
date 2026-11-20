@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- PDF-export av programlistan. -->
     <PackageReference Include="QuestPDF" Version="2025.*" />
+    <!-- WMI: återställningspunkter och skuggkopior. -->
+    <PackageReference Include="System.Management" Version="10.*" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,6 +3,15 @@
 Alla viktiga ändringar i PcCleaner dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.1.0] – 2026-11-20
+
+- **Nytt**: startsidan **Översikt** visar datorns status – ledigt utrymme, skräp som kan rensas, autostart och programuppdateringar – med konkreta förslag och knappen **Snabbrensa**, som tar bort tillfälliga filer och cache på ett säkert sätt.
+- **Nytt**: **Diskanalys** visar vilka mappar och filer som tar mest plats på en enhet. Gå ner i mapparna med dubbelklick, se de 200 största filerna och flytta det du inte behöver till papperskorgen. Windows, programmappar och systemfiler är skyddade.
+- **Nytt**: **Programuppdateringar** visar installerade program som har en nyare version och uppdaterar dem med ett klick, via Windows Pakethanterare (winget).
+- **Nytt**: fler rensningskategorier som kräver administratör: **tidigare Windows-installation (Windows.old)**, **minnesdumpar efter krascher** och **gamla återställningspunkter** (den senaste behålls alltid).
+- **Nytt**: en **återställningspunkt** skapas automatiskt före systemrensning och avinstallation när PcCleaner körs som administratör. Kan stängas av under *Inställningar*.
+- **Förbättrat**: blir något för stort för papperskorgen frågar Windows innan det tas bort permanent.
+
 ## [1.0.0] – 2026-11-06
 
 - **Nytt**: PcCleaner uppdaterar sig självt. Vid start och var tolfte timme letar programmet efter en ny version på **rolfit.se/program/pccleaner**. Finns en visas en rad överst i fönstret med *Installera nu*, *Nyheter*, *Senare* och *Hoppa över*. Kan stängas av under *Inställningar*.

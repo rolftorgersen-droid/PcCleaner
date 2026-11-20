@@ -16,6 +16,7 @@ public sealed class FolderContentsTarget : CleanTarget
     private readonly bool _removeEmptyFolders;
     private readonly TimeSpan _minAge;
     private readonly bool _recycle;
+    private readonly Func<IEnumerable<string>>? _extraFiles;
 
     /// <param name="roots">Mapparna vars innehåll ska rensas. Läses om vid varje analys.</param>
     /// <param name="pattern">Filmönster, t.ex. "thumbcache_*.db".</param>
@@ -34,7 +35,8 @@ public sealed class FolderContentsTarget : CleanTarget
         bool selectedByDefault = true,
         Func<bool>? isAvailable = null,
         bool recycle = false,
-        IReadOnlyList<string>? processNames = null)
+        IReadOnlyList<string>? processNames = null,
+        Func<IEnumerable<string>>? extraFiles = null)
         : base(name, description, requiresAdmin, selectedByDefault, processNames)
     {
         _roots = roots;
@@ -44,13 +46,15 @@ public sealed class FolderContentsTarget : CleanTarget
         _minAge = minAge;
         _isAvailable = isAvailable;
         _recycle = recycle;
+        _extraFiles = extraFiles;
     }
 
     public override bool IsAvailable => _isAvailable?.Invoke() ?? true;
 
     public override bool UsesRecycleBin => _recycle;
 
-    public override IReadOnlyList<string> Locations => SafeRoots();
+    public override IReadOnlyList<string> Locations =>
+        SafeRoots().Concat(ExtraFiles().Select(f => f.FullName)).ToList();
 
     public override ScanResult Scan(CancellationToken ct)
     {
@@ -196,6 +200,48 @@ public sealed class FolderContentsTarget : CleanTarget
                     continue;
                 }
 
+                yield return file;
+            }
+        }
+
+        foreach (var file in ExtraFiles())
+        {
+            if (_minAge > TimeSpan.Zero && SafeModifiedUtc(file) > cutoff)
+            {
+                continue;
+            }
+
+            yield return file;
+        }
+    }
+
+    /// <summary>Enskilda filer som också rensas, t.ex. Windows\MEMORY.DMP. Bara riktiga filer i säkra mappar.</summary>
+    private IEnumerable<FileInfo> ExtraFiles()
+    {
+        if (_extraFiles is null)
+        {
+            yield break;
+        }
+
+        foreach (string path in _extraFiles())
+        {
+            FileInfo? file = null;
+            try
+            {
+                var info = new FileInfo(path);
+                if (info.Exists && !info.Attributes.HasFlag(FileAttributes.ReparsePoint) &&
+                    FileSystemSafety.IsSafeRoot(info.DirectoryName))
+                {
+                    file = info;
+                }
+            }
+            catch (Exception ex) when (FileSystemSafety.IsExpected(ex) || ex is ArgumentException or NotSupportedException)
+            {
+                // Ogiltig sökväg eller oåtkomlig fil; hoppa över.
+            }
+
+            if (file is not null)
+            {
                 yield return file;
             }
         }

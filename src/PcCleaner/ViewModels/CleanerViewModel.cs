@@ -4,6 +4,7 @@ using System.IO;
 using PcCleaner.Core;
 using PcCleaner.Core.Cleaning;
 using PcCleaner.Core.Storage;
+using PcCleaner.Core.SystemTools;
 using PcCleaner.Dialogs;
 using PcCleaner.Mvvm;
 
@@ -171,6 +172,16 @@ public sealed class CleanerViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
         Progress = 0;
+
+        // Före ändringar i systemet: en återställningspunkt att backa till.
+        string restoreText = "";
+        if (AppSettings.Current.CreateRestorePoint && IsAdmin && toClean.Any(c => c.Target.RequiresAdmin))
+        {
+            SummaryText = "Skapar återställningspunkt…";
+            var restore = await Task.Run(() => RestorePoint.TryCreate("PcCleaner – före rensning"));
+            restoreText = restore.Message;
+        }
+
         long freed = 0;
         int deleted = 0;
         int skipped = 0;
@@ -237,12 +248,15 @@ public sealed class CleanerViewModel : ObservableObject
 
         SummaryText = $"Klart! {ByteSize.Format(freed)} frigjordes. {skippedText}".TrimEnd();
 
-        Dialog.Show(
-            "Rensningen är klar",
-            skipped > 0
-                ? $"{ByteSize.Format(freed)} frigjordes på datorn.\n\n{skippedText} De kan rensas nästa gång, när programmen är stängda."
-                : $"{ByteSize.Format(freed)} frigjordes på datorn.",
-            DialogKind.Success);
+        string message = skipped > 0
+            ? $"{ByteSize.Format(freed)} frigjordes på datorn.\n\n{skippedText} De kan rensas nästa gång, när programmen är stängda."
+            : $"{ByteSize.Format(freed)} frigjordes på datorn.";
+        if (restoreText.Length > 0)
+        {
+            message += $"\n\n{restoreText}";
+        }
+
+        Dialog.Show("Rensningen är klar", message, DialogKind.Success);
     }
 
     /// <summary>Frågar före rensningen och varnar för program som är igång.</summary>
