@@ -20,12 +20,16 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel()
     {
         Update = new UpdateViewModel();
+        var updates = new UpdatesViewModel();
 
         NavigationItems =
         [
-            new NavigationItem("Rensning", "", new CleanerViewModel()),
-            new NavigationItem("Program", "", new ProgramsViewModel()),
-            new NavigationItem("Autostart", "", new StartupViewModel()),
+            new NavigationItem("Översikt", "\uE80F", new OverviewViewModel(Navigate, updates)),
+            new NavigationItem("Rensning", "\uE74D", new CleanerViewModel()),
+            new NavigationItem("Diskanalys", "\uEDA2", new DiskAnalysisViewModel()),
+            new NavigationItem("Program", "\uE71D", new ProgramsViewModel()),
+            new NavigationItem("Uppdateringar", "\uE777", updates),
+            new NavigationItem("Autostart", "\uE7E8", new StartupViewModel()),
         ];
 
         FooterItems =
@@ -44,6 +48,15 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public IReadOnlyList<NavigationItem> NavigationItems { get; }
+
+    /// <summary>Byter sida, t.ex. från ett förslag på översikten.</summary>
+    public void Navigate(string title)
+    {
+        if (AllItems.FirstOrDefault(i => i.Title == title) is { } item)
+        {
+            SelectedItem = item;
+        }
+    }
 
     /// <summary>Menyval längst ner: Inställningar och Om.</summary>
     public IReadOnlyList<NavigationItem> FooterItems { get; }

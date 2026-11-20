@@ -1,0 +1,361 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using PcCleaner.Core;
+using PcCleaner.Core.Cleaning;
+using PcCleaner.Core.DiskAnalysis;
+using PcCleaner.Dialogs;
+using PcCleaner.Mvvm;
+
+namespace PcCleaner.ViewModels;
+
+/// <summary>En enhet att analysera.</summary>
+public sealed record DriveOption(string Root, string Text)
+{
+    public override string ToString() => Text;
+}
+
+/// <summary>Sidan Diskanalys: vilka mappar och filer som tar mest plats.</summary>
+public sealed class DiskAnalysisViewModel : ObservableObject
+{
+    private DriveOption? _selectedDrive;
+    private DiskScanResult? _result;
+    private FolderNode? _current;
+    private DiskEntry? _selectedEntry;
+    private bool _isBusy;
+    private bool _showLargestFiles;
+    private string _statusText = "Välj en enhet och klicka på Analysera för att se vad som tar plats.";
+    private CancellationTokenSource? _cts;
+
+    public DiskAnalysisViewModel()
+    {
+        LoadDrives();
+
+        ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsBusy && SelectedDrive is not null);
+        CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy && _cts is { IsCancellationRequested: false });
+        UpCommand = new RelayCommand(GoUp, () => !IsBusy && !ShowLargestFiles && _current?.Parent is not null);
+        OpenCommand = new RelayCommand(OpenSelected, () => !IsBusy && SelectedEntry is not null);
+        ShowInExplorerCommand = new RelayCommand(ShowInExplorer, () => SelectedEntry is not null || _current is not null);
+        RecycleCommand = new AsyncRelayCommand(RecycleAsync, () => !IsBusy && SelectedEntry is not null);
+        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Title));
+    }
+
+    public string Title => "Diskanalys";
+
+    public ObservableCollection<DriveOption> Drives { get; } = [];
+
+    public ObservableCollection<DiskEntry> Entries { get; } = [];
+
+    public AsyncRelayCommand ScanCommand { get; }
+
+    public RelayCommand CancelCommand { get; }
+
+    public RelayCommand UpCommand { get; }
+
+    public RelayCommand OpenCommand { get; }
+
+    public RelayCommand ShowInExplorerCommand { get; }
+
+    public AsyncRelayCommand RecycleCommand { get; }
+
+    public RelayCommand RestartAsAdminCommand { get; }
+
+    public bool ShowAdminBanner => !AdminHelper.IsRunningAsAdmin;
+
+    public bool HasResult => _result is not null;
+
+    public DriveOption? SelectedDrive
+    {
+        get => _selectedDrive;
+        set => SetProperty(ref _selectedDrive, value);
+    }
+
+    public DiskEntry? SelectedEntry
+    {
+        get => _selectedEntry;
+        set => SetProperty(ref _selectedEntry, value);
+    }
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set => SetProperty(ref _isBusy, value);
+    }
+
+    public string StatusText
+    {
+        get => _statusText;
+        private set => SetProperty(ref _statusText, value);
+    }
+
+    /// <summary>Visar de största filerna på hela enheten i stället för mappträdet.</summary>
+    public bool ShowLargestFiles
+    {
+        get => _showLargestFiles;
+        set
+        {
+            if (SetProperty(ref _showLargestFiles, value))
+            {
+                OnPropertyChanged(nameof(ShowFolders));
+                RefreshEntries();
+            }
+        }
+    }
+
+    public bool ShowFolders
+    {
+        get => !ShowLargestFiles;
+        set => ShowLargestFiles = !value;
+    }
+
+    /// <summary>Var i mappträdet du är, t.ex. "C:\Users\Namn\Videos".</summary>
+    public string PathText => ShowLargestFiles
+        ? $"De {_result?.LargestFiles.Count ?? 0} största filerna på {_result?.Root.FullPath}"
+        : _current?.FullPath ?? "";
+
+    public string CurrentSizeText => _current is null ? "" : $"{ByteSize.Format(_current.Size)} · {_current.Files:N0} filer";
+
+    private void LoadDrives()
+    {
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable))
+                {
+                    continue;
+                }
+
+                string label = string.IsNullOrWhiteSpace(drive.VolumeLabel)
+                    ? drive.DriveType == DriveType.Removable ? "Flyttbar disk" : "Lokal disk"
+                    : drive.VolumeLabel;
+                Drives.Add(new DriveOption(
+                    drive.RootDirectory.FullName,
+                    $"{label} ({drive.Name.TrimEnd('\\')}) – {ByteSize.Format(drive.TotalSize - drive.TotalFreeSpace)} använt av {ByteSize.Format(drive.TotalSize)}"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Enheten gick inte att läsa; visa den inte.
+            }
+        }
+
+        string system = Path.GetPathRoot(Environment.SystemDirectory) ?? "";
+        SelectedDrive = Drives.FirstOrDefault(d => string.Equals(d.Root, system, StringComparison.OrdinalIgnoreCase)) ?? Drives.FirstOrDefault();
+    }
+
+    private async Task ScanAsync()
+    {
+        if (SelectedDrive is not { } drive)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+        Entries.Clear();
+        StatusText = "Analyserar…";
+        try
+        {
+            var progress = new Progress<DiskScanProgress>(p =>
+                StatusText = $"Analyserar… {p.Folders:N0} mappar, {p.Files:N0} filer, {ByteSize.Format(p.Bytes)}\n{p.Current}");
+
+            var result = await Task.Run(() => DiskScanner.Scan(drive.Root, progress, ct), ct);
+            _result = result;
+            _current = result.Root;
+            ShowLargestFiles = false;
+            OnPropertyChanged(nameof(HasResult));
+            RefreshEntries();
+
+            string denied = result.InaccessibleFolders > 0
+                ? $" {result.InaccessibleFolders:N0} mappar kunde inte läsas{(AdminHelper.IsRunningAsAdmin ? "" : " – starta om som administratör för att se allt")}."
+                : "";
+            StatusText = $"Klart på {result.Duration.TotalSeconds:0} sekunder: {ByteSize.Format(result.Root.Size)} i {result.Root.Files:N0} filer.{denied} Dubbelklicka på en mapp för att se vad den innehåller.";
+            Log.Info($"Diskanalys av {drive.Root}: {ByteSize.Format(result.Root.Size)}, {result.Root.Files} filer, {result.Duration.TotalSeconds:0} s.");
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = "Analysen avbröts.";
+        }
+        finally
+        {
+            IsBusy = false;
+            _cts.Dispose();
+            _cts = null;
+        }
+    }
+
+    /// <summary>Öppnar den markerade mappen, eller visar filen i Utforskaren.</summary>
+    public void OpenSelected()
+    {
+        if (SelectedEntry is not { } entry)
+        {
+            return;
+        }
+
+        if (entry.Folder is { } folder && !ShowLargestFiles)
+        {
+            _current = folder;
+            RefreshEntries();
+        }
+        else
+        {
+            ShowInExplorer();
+        }
+    }
+
+    private void GoUp()
+    {
+        if (_current?.Parent is { } parent)
+        {
+            string from = _current.FullPath;
+            _current = parent;
+            RefreshEntries();
+            SelectedEntry = Entries.FirstOrDefault(e => e.FullPath == from);
+        }
+    }
+
+    private void RefreshEntries()
+    {
+        Entries.Clear();
+        SelectedEntry = null;
+        OnPropertyChanged(nameof(PathText));
+        OnPropertyChanged(nameof(CurrentSizeText));
+
+        if (_result is null)
+        {
+            return;
+        }
+
+        if (ShowLargestFiles)
+        {
+            long total = Math.Max(1, _result.Root.Size);
+            foreach (var file in _result.LargestFiles.Where(f => File.Exists(f.Path)))
+            {
+                Entries.Add(new DiskEntry(Path.GetFileName(file.Path), file.Path, file.Bytes, 100.0 * file.Bytes / total, null, 0,
+                    file.Modified, Path.GetDirectoryName(file.Path)));
+            }
+
+            return;
+        }
+
+        if (_current is not { } current)
+        {
+            return;
+        }
+
+        long size = Math.Max(1, current.Size);
+        var rows = new List<DiskEntry>();
+        rows.AddRange(current.Children.Select(c => new DiskEntry(c.Name, c.FullPath, c.Size, 100.0 * c.Size / size, c, c.Files, null)));
+
+        // Filerna direkt i mappen läses när mappen öppnas (analysen sparar bara mapparnas storlek).
+        try
+        {
+            var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 };
+            foreach (var file in new DirectoryInfo(current.FullPath).EnumerateFiles("*", options))
+            {
+                try
+                {
+                    rows.Add(new DiskEntry(file.Name, file.FullName, file.Length, 100.0 * file.Length / size, null, 0, file.LastWriteTime));
+                }
+                catch (Exception ex) when (FileSystemSafety.IsExpected(ex))
+                {
+                    // Filen försvann.
+                }
+            }
+        }
+        catch (Exception ex) when (FileSystemSafety.IsExpected(ex))
+        {
+            // Mappen gick inte att läsa.
+        }
+
+        foreach (var row in rows.OrderByDescending(r => r.Size))
+        {
+            Entries.Add(row);
+        }
+    }
+
+    private void ShowInExplorer()
+    {
+        string? path = SelectedEntry?.FullPath ?? _current?.FullPath;
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            string args = File.Exists(path) || (SelectedEntry is not null && Directory.Exists(path))
+                ? $"/select,\"{path}\""
+                : $"\"{path}\"";
+            Process.Start(new ProcessStartInfo("explorer.exe", args) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"Utforskaren kunde inte öppnas: {ex.Message}");
+        }
+    }
+
+    private async Task RecycleAsync()
+    {
+        if (SelectedEntry is not { } entry)
+        {
+            return;
+        }
+
+        if (ProtectedPaths.WhyProtected(entry.FullPath) is { } reason)
+        {
+            Dialog.Show($"{entry.Name} kan inte tas bort här", reason, DialogKind.Info);
+            return;
+        }
+
+        string what = entry.IsFolder ? $"mappen {entry.Name} med {entry.Files:N0} filer" : $"filen {entry.Name}";
+        string extra = ProtectedPaths.IsInAppData(entry.FullPath)
+            ? "\n\nObs! Den ligger i AppData, där program sparar inställningar och data. Ta bara bort den om du vet att programmet inte används längre."
+            : "";
+        if (!Dialog.Confirm(
+                $"Flytta {ByteSize.Format(entry.Size)} till papperskorgen?",
+                $"{what[..1].ToUpperInvariant()}{what[1..]} flyttas till papperskorgen och kan återställas därifrån.\n\n{entry.FullPath}{extra}",
+                "Flytta till papperskorgen",
+                DialogKind.Warning))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            bool ok = await Task.Run(() => ShellFiles.MoveToRecycleBin(entry.FullPath));
+            if (!ok)
+            {
+                Dialog.Show("Det gick inte att flytta", "Filen eller något i mappen används just nu, eller så saknas behörighet. Stäng programmen som använder den och försök igen.", DialogKind.Warning);
+                return;
+            }
+
+            Log.Info($"Diskanalys: flyttade {entry.FullPath} ({ByteSize.Format(entry.Size)}) till papperskorgen.");
+
+            // Uppdatera storlekarna i trädet utan att analysera om.
+            if (_result is not null)
+            {
+                if (entry.Folder is { } folder)
+                {
+                    folder.Parent?.Children.Remove(folder);
+                    folder.Parent?.Subtract(entry.Size, entry.Files);
+                }
+                else
+                {
+                    string? dir = Path.GetDirectoryName(entry.FullPath);
+                    var owner = dir is null ? null : _result.Root.Find(dir);
+                    owner?.Subtract(entry.Size, 1);
+                }
+            }
+
+            StatusText = $"{entry.Name} flyttades till papperskorgen ({ByteSize.Format(entry.Size)}).";
+            RefreshEntries();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

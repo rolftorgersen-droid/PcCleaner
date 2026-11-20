@@ -38,6 +38,9 @@
                 <StackPanel>
                     <CheckBox Content="Varna om webbläsaren eller programmet är igång innan dess cache rensas"
                               IsChecked="{Binding WarnWhenProgramsRunning}" />
+                    <CheckBox Content="Skapa en återställningspunkt före systemrensning och avinstallation (när PcCleaner körs som administratör)"
+                              IsChecked="{Binding CreateRestorePoint}"
+                              Margin="0,10,0,0" />
                     <CheckBox Content="Leta efter rester (mappar och registerposter) efter en avinstallation"
                               IsChecked="{Binding ScanForLeftovers}"
                               Margin="0,10,0,0" />

@@ -109,7 +109,16 @@ public static class CleanTargets
             requiresAdmin: true,
             selectedByDefault: false),
 
+        new FolderContentsTarget(
+            "Minnesdumpar efter krascher",
+            "Filer som Windows sparar när datorn har fått en blåskärm (MEMORY.DMP och Minidump). Behövs bara om kraschen ska felsökas.",
+            () => [Path.Combine(WindowsDir, "Minidump"), Path.Combine(WindowsDir, "LiveKernelReports")],
+            requiresAdmin: true,
+            extraFiles: () => [Path.Combine(WindowsDir, "MEMORY.DMP")]),
+
         new ComponentCleanupTarget(),
+        new PreviousWindowsTarget(),
+        new ShadowCopyTarget(),
     ];
 
     /// <summary>Cache för webbläsare byggda på Chromium, för alla webbläsarprofiler.</summary>
