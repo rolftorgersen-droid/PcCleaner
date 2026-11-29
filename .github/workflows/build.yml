@@ -1,11 +1,10 @@
 name: Bygg
 
 on:
+  # Bygger bara vid släpp, för att spara Actions-minuter: en commit på main med [släpp] i meddelandet
+  # (eller manuell körning under Actions → Run workflow). Vanliga ändringar testas i Visual Studio först.
   push:
     branches: [ main ]
-    paths-ignore: [ '**.md', '.gitignore', 'LICENSE*' ]
-  pull_request:
-    paths-ignore: [ '**.md', '.gitignore', 'LICENSE*' ]
   workflow_dispatch:
 
 permissions:
@@ -18,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[släpp]')
     runs-on: windows-latest
     env:
       # FTP-uppgifter till Simply (rolfit.se). Läggs in en gång under Settings → Secrets and variables → Actions.
