@@ -3,6 +3,11 @@
 Alla viktiga ändringar i PcCleaner dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.1.3] – 2026-12-12
+
+- **Förbättrat**: nytt grönt tema som matchar programikonen – knappar, markeringar, inforutor och dialogrutor.
+- **Förbättrat**: Ramen längst upp (titelraden) har samma färger som programmet i Windows 11.
+
 ## [1.1.2] – 2026-12-12
 
 - **Rättat**: logotypen i sidomenyn är nu grön, som den nya programikonen.
