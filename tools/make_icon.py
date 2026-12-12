@@ -20,7 +20,7 @@ def render(simple=False):
     # bakgrund: rundad kvadrat med diagonal gradient
     grad = Image.new("RGBA", (S, S))
     gp = grad.load()
-    top, bot = (59, 130, 246), (29, 64, 175)
+    top, bot = (34, 197, 94), (21, 128, 61)
     for y in range(S):
         for x in range(0, S):
             t = (x*0.35 + y*0.65) / S
