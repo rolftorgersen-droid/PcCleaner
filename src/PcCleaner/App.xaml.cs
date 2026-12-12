@@ -9,6 +9,8 @@ public partial class App : Application
 {
     public App()
     {
+        // Titelraden i temats gröna färger (alla fönster).
+        ThemedTitleBar.AnvandForAllaFonster("AccentSoftBrush", "TextBrush", "AccentBrush", morkt: false);
         Log.Info($"PcCleaner {AppInfo.Version} startar ({(AdminHelper.IsRunningAsAdmin ? "administratör" : "vanlig användare")}, {Environment.OSVersion.VersionString}).");
 
         DispatcherUnhandledException += OnUnhandledException;
