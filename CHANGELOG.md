@@ -3,6 +3,10 @@
 Alla viktiga ändringar i PcCleaner dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.1.1] – 2026-12-12
+
+- **Förbättrat**: PcCleaner har fått en ny, grön programikon, så att programmet är lättare att känna igen på skrivbordet och i aktivitetsfältet.
+
 ## [1.1.0] – 2026-11-20
 
 - **Nytt**: startsidan **Översikt** visar datorns status – ledigt utrymme, skräp som kan rensas, autostart och programuppdateringar – med konkreta förslag och knappen **Snabbrensa**, som tar bort tillfälliga filer och cache på ett säkert sätt.
