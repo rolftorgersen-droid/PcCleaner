@@ -123,10 +123,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem installer-output
 
+      # Sparas bara när versionen inte publiceras (annars finns filen redan där), så att lagringen på 500 MB räcker.
       - uses: actions/upload-artifact@v4
+        if: steps.guard.outputs.publish != 'true'
         continue-on-error: true
         with:
-          retention-days: 3
+          retention-days: 1
           name: PcCleaner-Setup-${{ steps.ver.outputs.version }}
           path: installer-output/*.exe
 
