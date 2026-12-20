@@ -15,6 +15,15 @@ public sealed record DriveOption(string Root, string Text)
     public override string ToString() => Text;
 }
 
+/// <summary>En filtyp i stapeln "Vad tar plats": t.ex. Filmer 42 GB (35 %).</summary>
+public sealed record KindBar(string Name, string SizeText, double Percent, string Color)
+{
+    /// <summary>Bredd i stapeln, som ritas 1000 punkter bred och skalas till fönstret.</summary>
+    public double BarWidth => Math.Max(0, Percent * 10);
+
+    public string Label => $"{Name} {SizeText} ({Percent:0} %)";
+}
+
 /// <summary>Sidan Diskanalys: vilka mappar och filer som tar mest plats.</summary>
 public sealed class DiskAnalysisViewModel : ObservableObject
 {
@@ -64,6 +73,49 @@ public sealed class DiskAnalysisViewModel : ObservableObject
 
     public bool HasResult => _result is not null;
 
+    /// <summary>Hur mycket varje filtyp tar i mappen som visas (bilder, filmer …).</summary>
+    public ObservableCollection<KindBar> KindBars { get; } = [];
+
+    public bool HasKindBars => KindBars.Count > 0;
+
+    private (string Title, string Text)? _systemNote;
+
+    /// <summary>Förklaring när den markerade raden (eller mappen) är en känd systemfil, t.ex. hiberfil.sys.</summary>
+    public string SystemNoteTitle => _systemNote?.Title ?? "";
+
+    public string SystemNoteText => _systemNote?.Text ?? "";
+
+    public bool HasSystemNote => _systemNote is not null;
+
+    private void UpdateSystemNote()
+    {
+        _systemNote = SystemItems.Explain(SelectedEntry?.FullPath) ?? SystemItems.Explain(ShowLargestFiles ? null : _current?.FullPath);
+        OnPropertyChanged(nameof(SystemNoteTitle));
+        OnPropertyChanged(nameof(SystemNoteText));
+        OnPropertyChanged(nameof(HasSystemNote));
+    }
+
+    private void UpdateKindBars()
+    {
+        KindBars.Clear();
+        if (!ShowLargestFiles && _current is { Size: > 0 } folder)
+        {
+            for (int k = 0; k < FileKinds.Count; k++)
+            {
+                long bytes = folder.KindSizes[k];
+                if (bytes <= 0)
+                {
+                    continue;
+                }
+
+                var kind = (FileKind)k;
+                KindBars.Add(new KindBar(FileKinds.Name(kind), ByteSize.Format(bytes), 100.0 * bytes / folder.Size, FileKinds.Color(kind)));
+            }
+        }
+
+        OnPropertyChanged(nameof(HasKindBars));
+    }
+
     public DriveOption? SelectedDrive
     {
         get => _selectedDrive;
@@ -73,7 +125,13 @@ public sealed class DiskAnalysisViewModel : ObservableObject
     public DiskEntry? SelectedEntry
     {
         get => _selectedEntry;
-        set => SetProperty(ref _selectedEntry, value);
+        set
+        {
+            if (SetProperty(ref _selectedEntry, value))
+            {
+                UpdateSystemNote();
+            }
+        }
     }
 
     public bool IsBusy
@@ -221,6 +279,8 @@ public sealed class DiskAnalysisViewModel : ObservableObject
         SelectedEntry = null;
         OnPropertyChanged(nameof(PathText));
         OnPropertyChanged(nameof(CurrentSizeText));
+        UpdateKindBars();
+        UpdateSystemNote();
 
         if (_result is null)
         {
@@ -340,13 +400,15 @@ public sealed class DiskAnalysisViewModel : ObservableObject
                 if (entry.Folder is { } folder)
                 {
                     folder.Parent?.Children.Remove(folder);
-                    folder.Parent?.Subtract(entry.Size, entry.Files);
+                    folder.Parent?.Subtract(entry.Size, entry.Files, folder.KindSizes);
                 }
                 else
                 {
                     string? dir = Path.GetDirectoryName(entry.FullPath);
                     var owner = dir is null ? null : _result.Root.Find(dir);
-                    owner?.Subtract(entry.Size, 1);
+                    var kinds = new long[FileKinds.Count];
+                    kinds[(int)FileKinds.Of(entry.Name)] = entry.Size;
+                    owner?.Subtract(entry.Size, 1, kinds);
                 }
             }
 

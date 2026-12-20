@@ -36,6 +36,9 @@
             <TextBlock Text="Rensning och program" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Card}" Padding="18,14">
                 <StackPanel>
+                    <CheckBox Content="Rensa automatiskt en gång i veckan"
+                              IsChecked="{Binding AutoCleanWeekly}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding AutoCleanText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="26,3,0,14" />
                     <CheckBox Content="Varna om webbläsaren eller programmet är igång innan dess cache rensas"
                               IsChecked="{Binding WarnWhenProgramsRunning}" />
                     <CheckBox Content="Skapa en återställningspunkt före systemrensning och avinstallation (när PcCleaner körs som administratör)"

@@ -30,6 +30,9 @@ public sealed class AppSettings
     /// <summary>Leta efter rester efter en avinstallation.</summary>
     public bool ScanForLeftovers { get; set; } = true;
 
+    /// <summary>När den automatiska veckorensningen senast kördes.</summary>
+    public DateTime? LastAutoClean { get; set; }
+
     private static AppSettings Load()
     {
         try

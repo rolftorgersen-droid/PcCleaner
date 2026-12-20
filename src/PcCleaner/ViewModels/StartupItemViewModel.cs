@@ -16,7 +16,36 @@ public sealed class StartupItemViewModel : ObservableObject
     {
         Entry = entry;
         _isEnabled = entry.IsEnabled;
+        Info = StartupKnowledge.Lookup(entry);
     }
+
+    /// <summary>Vad posten är och vad PcCleaner råder (Core/Startup/StartupKnowledge.cs), null om okänd.</summary>
+    public StartupInfo? Info { get; }
+
+    public StartupAdvice Advice => IsBroken ? StartupAdvice.CanDisable : Info?.Advice ?? StartupAdvice.Unknown;
+
+    /// <summary>Kort etikett i listan.</summary>
+    public string AdviceText => IsBroken ? "Kan tas bort" : Advice switch
+    {
+        StartupAdvice.CanDisable => "Kan stängas av",
+        StartupAdvice.Optional => "Valfritt",
+        StartupAdvice.Keep => "Låt vara",
+        _ => "Okänd",
+    };
+
+    /// <summary>Längre förklaring under listan när posten är markerad.</summary>
+    public string ExplanationTitle => Info is { } i ? $"{Name} – {i.Title}" : Name;
+
+    public string ExplanationText => IsBroken
+        ? "Programmet som posten pekar på finns inte längre på datorn, så den gör ingenting. Den kan tas bort med knappen Ta bort."
+        : Info is { } info
+            ? info.Explanation + Advice switch
+            {
+                StartupAdvice.CanDisable => " Du kan stänga av den – programmet fungerar ändå, det startar bara när du öppnar det.",
+                StartupAdvice.Keep => " Råd: låt den vara på.",
+                _ => "",
+            }
+            : "PcCleaner känner inte igen den här posten. Sök på namnet för att se vad det är – och låt den vara på om du är osäker. Avstängda poster kan alltid slås på igen.";
 
     public StartupEntry Entry { get; }
 

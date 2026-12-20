@@ -25,6 +25,31 @@ public partial class App : Application
         };
     }
 
+    /// <summary>
+    /// Startad av Schemaläggaren med --autorensa: rensa tyst och avsluta utan att visa något fönster.
+    /// </summary>
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        if (e.Args.Any(a => string.Equals(a, Core.Cleaning.AutoClean.Argument, StringComparison.OrdinalIgnoreCase)))
+        {
+            StartupUri = null;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                Core.Cleaning.AutoClean.RunQuiet();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Automatisk veckorensning misslyckades", ex);
+            }
+
+            Shutdown();
+            return;
+        }
+
+        base.OnStartup(e);
+    }
+
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;

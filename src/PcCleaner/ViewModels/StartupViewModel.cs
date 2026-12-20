@@ -23,6 +23,22 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
         OpenLocationCommand = new RelayCommand(OpenLocation, () => SelectedItem?.Entry.FilePath is not null && SelectedItem?.IsBroken == false);
         RemoveCommand = new RelayCommand(Remove, () => !IsBusy && SelectedItem?.Entry.CanRemove == true);
         RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Title));
+        SearchWebCommand = new RelayCommand(SearchWeb, () => SelectedItem is not null);
+    }
+
+    /// <summary>Söker på postens namn och programfil på webben.</summary>
+    public RelayCommand SearchWebCommand { get; }
+
+    private void SearchWeb()
+    {
+        if (SelectedItem is not { } item)
+        {
+            return;
+        }
+
+        string file = item.Entry.FilePath is { } f ? " " + Path.GetFileName(f) : "";
+        string query = Uri.EscapeDataString($"{item.Name}{file} autostart vad är det");
+        Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={query}") { UseShellExecute = true });
     }
 
     public string Title => "Autostart";
@@ -110,7 +126,9 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
         int enabled = Items.Count(i => i.IsEnabled);
         int broken = Items.Count(i => i.IsBroken);
         string brokenText = broken > 0 ? $" · {broken} trasiga (programmet finns inte)" : "";
-        SummaryText = $"{Items.Count} program i autostart · {enabled} aktiverade · {Items.Count - enabled} inaktiverade{brokenText}";
+        int canDisable = Items.Count(i => i.IsEnabled && !i.IsBroken && i.Advice == StartupAdvice.CanDisable);
+        string adviceText = canDisable > 0 ? $" · {canDisable} påslagna kan stängas av utan att något slutar fungera" : "";
+        SummaryText = $"{Items.Count} program i autostart · {enabled} aktiverade · {Items.Count - enabled} inaktiverade{brokenText}{adviceText}";
     }
 
     private void Remove()

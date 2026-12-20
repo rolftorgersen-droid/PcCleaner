@@ -28,16 +28,26 @@ public sealed class FolderNode
     /// <summary>Antal filer i mappen och dess undermappar.</summary>
     public int Files { get; set; }
 
+    /// <summary>Storlek per filtyp (index = <see cref="FileKind"/>) för allt under mappen.</summary>
+    public long[] KindSizes { get; } = new long[FileKinds.Count];
+
     /// <summary>Mappen gick inte att läsa (oftast behörighet).</summary>
     public bool Inaccessible { get; set; }
 
     /// <summary>Drar av storleken från mappen och alla mappar ovanför, t.ex. efter en borttagning.</summary>
-    public void Subtract(long bytes, int files)
+    public void Subtract(long bytes, int files, long[]? kinds = null)
     {
         for (var node = this; node is not null; node = node.Parent)
         {
             node.Size = Math.Max(0, node.Size - bytes);
             node.Files = Math.Max(0, node.Files - files);
+            if (kinds is not null)
+            {
+                for (int k = 0; k < FileKinds.Count; k++)
+                {
+                    node.KindSizes[k] = Math.Max(0, node.KindSizes[k] - kinds[k]);
+                }
+            }
         }
     }
 
@@ -196,6 +206,10 @@ public static class DiskScanner
             var node = all[i];
             node.Parent!.Size += node.Size;
             node.Parent.Files += node.Files;
+            for (int k = 0; k < FileKinds.Count; k++)
+            {
+                node.Parent.KindSizes[k] += node.KindSizes[k];
+            }
         }
 
         foreach (var node in all)
@@ -217,6 +231,7 @@ public static class DiskScanner
         {
             long length = file.Length;
             owner.Size += length;
+            owner.KindSizes[(int)FileKinds.Of(file.Name)] += length;
             owner.Files++;
             files++;
             bytes += length;

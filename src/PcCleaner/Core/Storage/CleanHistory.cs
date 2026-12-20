@@ -4,7 +4,8 @@ using System.Text.Json;
 namespace PcCleaner.Core.Storage;
 
 /// <summary>En genomförd rensning.</summary>
-public sealed record CleanRecord(DateTime Date, long BytesFreed, int FilesDeleted);
+/// <param name="Automatic">Gjord av den automatiska veckorensningen.</param>
+public sealed record CleanRecord(DateTime Date, long BytesFreed, int FilesDeleted, bool Automatic = false);
 
 /// <summary>Historik över rensningar, sparas i %LocalAppData%\PcCleaner\historik.json.</summary>
 public static class CleanHistory

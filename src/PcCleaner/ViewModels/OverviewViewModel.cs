@@ -161,7 +161,7 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
     private static (List<CleanTarget> Targets, long Bytes) ScanQuickTargets()
     {
         var targets = CleanTargets.CreateDefault()
-            .Where(t => t.IsAvailable && !t.RequiresAdmin && t.SelectedByDefault && !t.UsesRecycleBin && t is not RecycleBinTarget)
+            .Where(AutoClean.IsQuickSafe)
             .ToList();
 
         long total = 0;

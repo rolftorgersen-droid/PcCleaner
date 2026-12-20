@@ -14,11 +14,14 @@ Ett enkelt Windows-program för att städa datorn: rensa skräpfiler, tömma pap
 - Cache för Chrome, Edge, Brave, Firefox, Microsoft Teams, Discord och Spotify (inloggningar och historik påverkas inte)
 - Miniatyrbilder, grafikcache (DirectX, NVIDIA, AMD), felrapporter och kraschdumpar
 - Gamla filer i Hämtade filer (äldre än 90 dagar, flyttas till papperskorgen)
+- **Automatisk rensning en gång i veckan** (valfritt, via Windows Schemaläggaren): samma säkra kategorier som Snabbrensa, tyst och utan fönster
 - Kräver administratör: Windows temporära filer, Windows Update-filer, leveransoptimering, Windows loggfiler, minnesdumpar, Windows komponentrensning (DISM), tidigare Windows-installation (Windows.old) och gamla återställningspunkter
 - En återställningspunkt skapas före systemrensning och avinstallation
 
 **Diskanalys**
 - Vilka mappar och filer som tar mest plats, med de 200 största filerna på enheten
+- Stapel med vilka sorters filer som tar plats (bilder, filmer, musik, dokument, program, arkiv)
+- Förklaring av stora systemfiler och systemmappar (hiberfil.sys, pagefile.sys, WinSxS, Windows.old …)
 - Flytta till papperskorgen; Windows, programmappar och systemfiler är skyddade
 
 **Programuppdateringar**
@@ -36,6 +39,7 @@ Klicka **Analysera** för att se hur mycket som kan rensas, välj kategorier och
 - Program som startar vid inloggning: registret, autostartmapparna, schemalagda uppgifter och Store-appar
 - Slå av och på med ett reglage, på samma sätt som Aktivitetshanteraren gör, så att ändringen syns även där och alltid kan ångras
 - Poster vars program inte finns kvar markeras med *Saknas* och kan tas bort
+- **Råd** för ett 70-tal vanliga program: *Kan stängas av*, *Valfritt*, *Låt vara* eller *Okänd*, med en förklaring av vad programmet gör
 
 **Inställningar och Om**
 - Automatisk sökning efter nya versioner, varningar, historik och loggfil

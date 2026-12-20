@@ -39,28 +39,16 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="Funktioner" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Card}" Padding="18,14">
-                <StackPanel>
-                    <StackPanel.Resources>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Margin" Value="0,4" />
-                            <Setter Property="TextWrapping" Value="Wrap" />
-                        </Style>
-                    </StackPanel.Resources>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Översikt" /><Run Foreground="{StaticResource SubtleTextBrush}" Text=" – datorns status, förslag och Snabbrensa." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Rensning" /><Run Foreground="{StaticResource SubtleTextBrush}" Text=" – temporära filer, papperskorgen, cache för webbläsare och program, Windows egna skräpfiler, komponentrensning, Windows.old och gamla återställningspunkter. Visar detaljer, kan avbrytas, sparar historik och skapar en återställningspunkt först." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Diskanalys" /><Run Foreground="{StaticResource SubtleTextBrush}" Text=" – vilka mappar och filer som tar mest plats, med skydd för Windows och program." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Uppdateringar" /><Run Foreground="{StaticResource SubtleTextBrush}" Text=" – nyare versioner av installerade program via winget." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Program" /><Run Foreground="{StaticResource SubtleTextBrush}" Text=" – vanliga program och Microsoft Store-appar. Avinstallera, leta efter rester och exportera listan som CSV eller PDF." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Autostart" /><Run Foreground="{StaticResource SubtleTextBrush}" Text=" – registret, autostartmapparna, schemalagda uppgifter och Store-appar. Slå av och på, och ta bort poster vars program inte finns kvar." /></TextBlock>
-                </StackPanel>
+            <Border Margin="0,16,0,0" Padding="16,12" CornerRadius="8"
+                    Background="{StaticResource InfoBackgroundBrush}" BorderBrush="{StaticResource InfoBorderBrush}" BorderThickness="1">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Alla funktioner beskrivs på rolfit.se/program/pccleaner. Varje sida i PcCleaner förklarar själv vad den gör – börja med Översikt." />
             </Border>
 
             <TextBlock Text="Integritet" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Card}" Padding="18,14">
                 <TextBlock Style="{StaticResource SubtleText}"
-                           Text="PcCleaner skickar ingen information om datorn någonstans. PcCleaner hämtar bara versionsfilen på rolfit.se (och vid behov GitHub) för att se om det finns en ny version av sig själv. Programuppdateringar hämtas av Windows Pakethanterare (winget) från tillverkarnas officiella källor." />
+                           Text="PcCleaner skickar ingen information om datorn någonstans. Knappen Sök på webben under Autostart öppnar bara en vanlig sökning i din webbläsare. PcCleaner hämtar bara versionsfilen på rolfit.se (och vid behov GitHub) för att se om det finns en ny version av sig själv. Programuppdateringar hämtas av Windows Pakethanterare (winget) från tillverkarnas officiella källor." />
             </Border>
         </StackPanel>
     </ScrollViewer>

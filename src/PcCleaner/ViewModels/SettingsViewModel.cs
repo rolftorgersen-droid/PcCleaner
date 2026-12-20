@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using PcCleaner.Core;
+using PcCleaner.Core.Cleaning;
 using PcCleaner.Core.Storage;
 using PcCleaner.Dialogs;
 using PcCleaner.Mvvm;
@@ -54,13 +55,65 @@ public sealed class SettingsViewModel : ObservableObject, ILoadOnDemand
         set => Change(() => AppSettings.Current.ScanForLeftovers = value);
     }
 
+    private bool _autoCleanWeekly;
+    private string _autoCleanText = "";
+
+    /// <summary>Automatisk rensning en gång i veckan via Windows Schemaläggaren (Core/Cleaning/AutoClean.cs).</summary>
+    public bool AutoCleanWeekly
+    {
+        get => _autoCleanWeekly;
+        set
+        {
+            if (value == _autoCleanWeekly)
+            {
+                return;
+            }
+
+            try
+            {
+                AutoClean.Schedule(value);
+                _autoCleanWeekly = value;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Veckorensningen kunde inte ändras", ex);
+                Dialog.Show("Det gick inte", ex.Message, DialogKind.Warning);
+            }
+
+            OnPropertyChanged();
+            UpdateAutoCleanText();
+        }
+    }
+
+    public string AutoCleanText
+    {
+        get => _autoCleanText;
+        private set => SetProperty(ref _autoCleanText, value);
+    }
+
+    private void UpdateAutoCleanText()
+    {
+        var last = AppSettings.Current.LastAutoClean;
+        string lastText = last is { } d ? $" Senast: {d:yyyy-MM-dd HH:mm}." : "";
+        AutoCleanText = _autoCleanWeekly
+            ? "Varje söndag kl. 12 – eller nästa gång datorn är på. Tar bort tillfälliga filer och cache, precis som Snabbrensa. Papperskorgen, Hämtade filer och dina egna filer rörs aldrig, och program som är igång hoppas över." + lastText
+            : "Av. Slå på så hålls datorn ren utan att du behöver tänka på det." + lastText;
+    }
+
     public string HistoryText
     {
         get => _historyText;
         private set => SetProperty(ref _historyText, value);
     }
 
-    public void EnsureLoaded() => HistoryText = CleanHistory.SummaryText;
+    public void EnsureLoaded()
+    {
+        HistoryText = CleanHistory.SummaryText;
+        // Läs av Schemaläggaren – uppgiften kan ha tagits bort utanför PcCleaner.
+        _autoCleanWeekly = AutoClean.IsScheduled();
+        OnPropertyChanged(nameof(AutoCleanWeekly));
+        UpdateAutoCleanText();
+    }
 
     private void Change(Action apply, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
     {

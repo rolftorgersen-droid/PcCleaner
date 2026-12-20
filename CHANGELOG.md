@@ -3,6 +3,14 @@
 Alla viktiga ändringar i PcCleaner dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.2.0] – under arbete
+
+- **Nytt**: **Autostart förklarar vad programmen är.** Kolumnen *Råd* visar *Kan stängas av*, *Valfritt*, *Låt vara* eller *Okänd* för ett 70-tal vanliga program (OneDrive, Teams, Spotify, Steam, Realtek-ljud, NVIDIA, antivirus, uppdaterare …). Markera en rad så förklaras vad den gör, och knappen *Sök på webben* hjälper med de okända. Sammanfattningen visar hur många påslagna som kan stängas av utan att något slutar fungera.
+- **Nytt**: **Diskanalys visar vilka sorters filer som tar plats** – en stapel med bilder, filmer, musik, dokument, program, arkiv och övrigt för mappen du tittar på.
+- **Nytt**: **Diskanalys förklarar stora systemfiler och systemmappar** när du markerar dem, t.ex. *hiberfil.sys* (viloläget), *pagefile.sys*, *WinSxS*, *Windows.old* och *System Volume Information* – vad de är och vad du säkert kan göra. PcCleaner rör dem inte.
+- **Nytt**: **Automatisk rensning en gång i veckan** (*Inställningar*). Varje söndag kl. 12, eller nästa gång datorn är på, rensas samma säkra saker som Snabbrensa – tyst, utan fönster. Papperskorgen, Hämtade filer och dina egna filer rörs aldrig, och program som är igång hoppas över. Resultatet hamnar i historiken.
+- **Förbättrat**: sidan *Om* är kortare.
+
 ## [1.1.3] – 2026-12-12
 
 - **Förbättrat**: nytt grönt tema som matchar programikonen – knappar, markeringar, inforutor och dialogrutor.
