@@ -101,3 +101,12 @@ src/PcCleaner/
   Views/           Sidornas utseende (XAML)
   Themes/          Färger och stilar
 ```
+
+## Licens
+
+PcCleaner är fritt att använda, ändra och sprida enligt [MIT-licensen](LICENSE). © 2026 Rolf Torgersen.
+
+Programmet använder dessa bibliotek, som har egna licenser:
+
+- [QuestPDF](https://www.questpdf.com/) – Community-licens (gratis för privatpersoner och företag under 1 MUSD i omsättning).
+- System.Management – MIT.
