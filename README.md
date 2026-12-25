@@ -54,7 +54,9 @@ Installationsfilen är inte kodsignerad, så Windows SmartScreen kan visa "Windo
 
 ## Publicering (automatisk)
 
-Varje push till `main` med ett nytt versionsnummer i `Directory.Build.props`:
+Bygget i GitHub Actions körs **bara vid släpp**: när en commit på `main` har `[släpp]` i meddelandet. Vanliga ändringar byggs inte utan testas först i Visual Studio.
+
+Höj versionsnumret i `Directory.Build.props` inför släppet. Då gör bygget så här:
 1. bygger programmet och installationsfilen,
 2. skapar en release på GitHub med ändringarna från `CHANGELOG.md`,
 3. laddar upp installationsfilen, nedladdningssidan och `version.json` till **rolfit.se/program/pccleaner/** via FTP.

@@ -3,13 +3,13 @@
     ===================================================================
      VERSIONSNUMMER – ändra bara här.
      Visas i fönstertiteln, i sidomenyn och under "Om PcCleaner".
-     Varje push till main med ett nytt nummer publiceras automatiskt
-     på GitHub och på rolfit.se/program/pccleaner.
+     Publiceras på GitHub och på rolfit.se/program/pccleaner
+     först när en commit på main har [släpp] i meddelandet.
      Följer Semantic Versioning: MAJOR.MINOR.PATCH
     ===================================================================
   -->
   <PropertyGroup>
-    <VersionPrefix>1.2.0</VersionPrefix>
+    <VersionPrefix>1.2.1</VersionPrefix>
     <VersionSuffix></VersionSuffix>
   </PropertyGroup>
 

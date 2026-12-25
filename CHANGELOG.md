@@ -3,6 +3,10 @@
 Alla viktiga ändringar i PcCleaner dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.2.1] – 2026-12-25
+
+- **Rättat**: beskrivningen på GitHub (README) stämmer nu med hur programmet byggs och släpps. Programmet fungerar som tidigare.
+
 ## [1.2.0] – 2026-12-20
 
 - **Nytt**: **Autostart förklarar vad programmen är.** Kolumnen *Råd* visar *Kan stängas av*, *Valfritt*, *Låt vara* eller *Okänd* för ett 70-tal vanliga program (OneDrive, Teams, Spotify, Steam, Realtek-ljud, NVIDIA, antivirus, uppdaterare …). Markera en rad så förklaras vad den gör, och knappen *Sök på webben* hjälper med de okända. Sammanfattningen visar hur många påslagna som kan stängas av utan att något slutar fungera.
