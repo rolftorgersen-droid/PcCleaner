@@ -52,30 +52,9 @@ public static class ProtectedPaths
             return "Det är en av Windows systemfiler.";
         }
 
-        // Hela trädet under de här mapparna är skyddat.
-        string[] protectedTrees =
-        [
-            Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            Path.Combine(root, "$Recycle.Bin"),
-            Path.Combine(root, "System Volume Information"),
-            Path.Combine(root, "Recovery"),
-            Path.Combine(root, "Boot"),
-            Path.Combine(root, "Windows.old"),
-            Path.Combine(root, "$WinREAgent"),
-            Path.Combine(root, "$SysReset"),
-        ];
-
-        foreach (string tree in protectedTrees.Where(t => !string.IsNullOrEmpty(t)))
+        if (IsInProtectedTree(full))
         {
-            string t = Path.TrimEndingDirectorySeparator(tree);
-            if (string.Equals(full, t, StringComparison.OrdinalIgnoreCase) ||
-                full.StartsWith(t + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            {
-                return "Mappen hör till Windows eller installerade program. Avinstallera program under Program, och rensa Windows filer under Rensning.";
-            }
+            return "Mappen hör till Windows eller installerade program. Avinstallera program under Program, och rensa Windows filer under Rensning.";
         }
 
         // De här mapparna får inte tas bort i sin helhet, men innehållet går bra.
@@ -107,6 +86,35 @@ public static class ProtectedPaths
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Ligger i (eller är) en mapp som hör till Windows eller installerade program. Hela trädet
+    /// under de här mapparna är skyddat. Sökvägen ska vara fullständig.
+    /// </summary>
+    public static bool IsInProtectedTree(string full)
+    {
+        string root = Path.GetPathRoot(full) ?? "";
+        string[] protectedTrees =
+        [
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            Path.Combine(root, "$Recycle.Bin"),
+            Path.Combine(root, "System Volume Information"),
+            Path.Combine(root, "Recovery"),
+            Path.Combine(root, "Boot"),
+            Path.Combine(root, "Windows.old"),
+            Path.Combine(root, "$WinREAgent"),
+            Path.Combine(root, "$SysReset"),
+        ];
+
+        return protectedTrees
+            .Where(t => !string.IsNullOrEmpty(t))
+            .Select(Path.TrimEndingDirectorySeparator)
+            .Any(t => string.Equals(full, t, StringComparison.OrdinalIgnoreCase) ||
+                      full.StartsWith(t + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Ligger under AppData, där program sparar inställningar.</summary>

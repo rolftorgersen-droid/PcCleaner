@@ -27,6 +27,7 @@ public sealed class MainViewModel : ObservableObject
             new NavigationItem("Översikt", "\uE80F", new OverviewViewModel(Navigate, updates)),
             new NavigationItem("Rensning", "\uE74D", new CleanerViewModel()),
             new NavigationItem("Diskanalys", "\uEDA2", new DiskAnalysisViewModel()),
+            new NavigationItem("Dubbletter", "\uE8C8", new DuplicatesViewModel()),
             new NavigationItem("Program", "\uE71D", new ProgramsViewModel()),
             new NavigationItem("Uppdateringar", "\uE777", updates),
             new NavigationItem("Autostart", "\uE7E8", new StartupViewModel()),

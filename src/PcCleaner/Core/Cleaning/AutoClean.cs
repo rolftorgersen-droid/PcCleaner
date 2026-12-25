@@ -22,7 +22,7 @@ public static class AutoClean
 
     /// <summary>Samma urval som Snabbrensa på Översikt: säkert, utan administratör och utan papperskorg.</summary>
     public static bool IsQuickSafe(CleanTarget t) =>
-        t.IsAvailable && !t.RequiresAdmin && t.SelectedByDefault && !t.UsesRecycleBin && t is not RecycleBinTarget;
+        t.IsAvailable && !t.RequiresAdmin && t.SelectedByDefault && !t.UsesRecycleBin && t is not (RecycleBinTarget or CookieTarget);
 
     /// <summary>Körs när PcCleaner startas av Schemaläggaren. Visar inget fönster.</summary>
     public static void RunQuiet()

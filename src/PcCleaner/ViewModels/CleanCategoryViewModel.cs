@@ -81,13 +81,17 @@ public sealed class CleanCategoryViewModel : ObservableObject
     {
         CategoryState.NotScanned => "Inte analyserad",
         CategoryState.Scanning => "Analyserar…",
-        CategoryState.Cleaning when _cleanedSoFar > 0 => $"Rensar… {FileCount(_cleanedSoFar)}",
+        CategoryState.Cleaning when _cleanedSoFar > 0 => $"Rensar… {Target.CountText(_cleanedSoFar)}",
         CategoryState.Cleaning => "Rensar…",
         CategoryState.RequiresAdmin => "Kräver administratör",
         CategoryState.Scanned when _scan is { SizeUnknown: true } => "Storleken visas efter rensningen",
+        CategoryState.Scanned when Target is CookieTarget && _scan is { } cookies =>
+            WithNote(cookies.Files > 0 ? Target.CountText(cookies.Files) : cookies.Note is null ? "Inget att rensa" : "", cookies.Note),
         CategoryState.Scanned when _scan is { Files: > 0 } scan =>
-            $"{ByteSize.Format(scan.Bytes)} · {FileCount(scan.Files)}",
+            $"{ByteSize.Format(scan.Bytes)} · {Target.CountText(scan.Files)}",
         CategoryState.Scanned => "Inget att rensa",
+        CategoryState.Cleaned when Target is CookieTarget && _clean is { } cookies =>
+            WithNote(cookies.FilesDeleted > 0 ? $"Rensat {Target.CountText(cookies.FilesDeleted)}" : "", cookies.Note),
         CategoryState.Cleaned when _clean is { } clean => CleanedText(clean),
         _ => "",
     };
@@ -134,6 +138,20 @@ public sealed class CleanCategoryViewModel : ObservableObject
 
     private async Task ShowDetailsAsync()
     {
+        if (Target is CookieTarget cookies)
+        {
+            var hosts = await Task.Run(cookies.Hosts);
+            var running = cookies.RunningProcesses();
+            ListWindow.ShowList(
+                Name,
+                Description + (hosts.Count > 0 ? "\n\nNedan visas webbplatserna vars kakor skulle tas bort." : ""),
+                hosts.Select(h => new ListItem(h.Host, h.Browser, Target.CountText((int)Math.Min(h.Count, int.MaxValue)), isChecked: false)).ToList(),
+                running.Count > 0
+                    ? "Stäng webbläsaren och öppna Detaljer igen för att se kakorna."
+                    : "Det finns inget att rensa i den här kategorin just nu.");
+            return;
+        }
+
         var locations = await Task.Run(() => Target.Locations);
         var files = await Task.Run(() => Target.LargestFiles(50, CancellationToken.None));
 
@@ -159,11 +177,12 @@ public sealed class CleanCategoryViewModel : ObservableObject
         ListWindow.ShowList(Name, message, items, "Det finns inget att rensa i den här kategorin just nu.");
     }
 
-    private static string CleanedText(CleanResult clean)
+    private static string WithNote(string text, string? note) =>
+        string.Join(" · ", new[] { text, note }.Where(t => !string.IsNullOrEmpty(t)));
+
+    private string CleanedText(CleanResult clean)
     {
         string text = clean.BytesFreed > 0 ? $"Rensat {ByteSize.Format(clean.BytesFreed)}" : "Rensat";
-        return clean.FilesSkipped > 0 ? $"{text} · {FileCount(clean.FilesSkipped)} kunde inte tas bort" : text;
+        return clean.FilesSkipped > 0 ? $"{text} · {Target.CountText(clean.FilesSkipped)} kunde inte tas bort" : text;
     }
-
-    private static string FileCount(int files) => files == 1 ? "1 fil" : $"{files:N0} filer";
 }
