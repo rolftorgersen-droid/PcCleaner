@@ -12,6 +12,8 @@ Ett enkelt Windows-program för att städa datorn: rensa skräpfiler, tömma pap
 - Temporära filer i användarprofilen (filer från senaste dygnet sparas)
 - Papperskorgen
 - Cache för Chrome, Edge, Brave, Firefox, Microsoft Teams, Discord och Spotify (inloggningar och historik påverkas inte)
+- **Spårare**: kakor från kända annons- och spårningsföretag i Chrome, Edge, Brave och Firefox (inloggningar påverkas inte)
+- **Alla kakor** (valfritt, loggar ut dig från webbplatser). Kakor ingår aldrig i Snabbrensa eller veckorensningen
 - Miniatyrbilder, grafikcache (DirectX, NVIDIA, AMD), felrapporter och kraschdumpar
 - Gamla filer i Hämtade filer (äldre än 90 dagar, flyttas till papperskorgen)
 - **Automatisk rensning en gång i veckan** (valfritt, via Windows Schemaläggaren): samma säkra kategorier som Snabbrensa, tyst och utan fönster
@@ -23,6 +25,11 @@ Ett enkelt Windows-program för att städa datorn: rensa skräpfiler, tömma pap
 - Stapel med vilka sorters filer som tar plats (bilder, filmer, musik, dokument, program, arkiv)
 - Förklaring av stora systemfiler och systemmappar (hiberfil.sys, pagefile.sys, WinSxS, Windows.old …)
 - Flytta till papperskorgen; Windows, programmappar och systemfiler är skyddade
+
+**Dubbletter**
+- Hittar filer med exakt samma innehåll i mapparna du väljer (storlek, sedan hela innehållet – namnet spelar ingen roll)
+- En av filerna behålls alltid; kopiorna du markerar flyttas till papperskorgen efter en sista jämförelse
+- Windows, programmappar, dolda mappar, länkar och filer som bara finns i molnet hoppas över
 
 **Programuppdateringar**
 - Installerade program med nyare versioner, uppdateras via Windows Pakethanterare (winget)
@@ -92,6 +99,8 @@ installer/              Installationsprogram (Inno Setup)
 web/                    Nedladdningssidan på rolfit.se
 src/PcCleaner/
   Core/Cleaning/   Rensningskategorier och filhantering
+  Core/Browsers/   Kakor och kända spårare
+  Core/Duplicates/ Sökning efter likadana filer
   Core/Programs/   Läsning av installerade program och avinstallation
   Core/Startup/    Program som startar automatiskt
   Core/Storage/    Inställningar och historik

@@ -3,6 +3,12 @@
 Alla viktiga ändringar i PcCleaner dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.3.0] – 2026-12-25
+
+- **Nytt**: **Dubbletter** – en egen sida som hittar filer med exakt samma innehåll, även om de heter olika. Välj mappar, markera kopiorna och flytta dem till papperskorgen. En av filerna behålls alltid, och innehållet jämförs en gång till innan något flyttas.
+- **Nytt**: **Spårare** under *Rensning* tar bort kakor från kända annons- och spårningsföretag i Chrome, Edge, Brave och Firefox. Du förblir inloggad på dina vanliga sidor.
+- **Nytt**: **Alla kakor** under *Rensning*, för dig som vill börja om helt i webbläsaren. Du loggas då ut från nästan alla webbplatser, så valet är aldrig ikryssat från början. Kakor och spårare ingår varken i Snabbrensa eller den automatiska veckorensningen, och webbläsaren måste vara stängd.
+
 ## [1.2.1] – 2026-12-25
 
 - **Rättat**: beskrivningen på GitHub (README) stämmer nu med hur programmet byggs och släpps. Programmet fungerar som tidigare.

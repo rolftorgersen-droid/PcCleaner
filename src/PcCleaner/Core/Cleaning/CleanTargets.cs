@@ -28,6 +28,10 @@ public static class CleanTargets
         Chromium("Brave", "brave", Path.Combine(LocalAppData, "BraveSoftware", "Brave-Browser", "User Data")),
         Firefox(),
 
+        // Aldrig förvalda, och ingår inte i Snabbrensa eller veckorensningen.
+        new CookieTarget(trackersOnly: true),
+        new CookieTarget(trackersOnly: false),
+
         Teams(),
         AppCache(
             "Discord – cache",
@@ -130,7 +134,7 @@ public static class CleanTargets
             isAvailable: () => Directory.Exists(userDataDir),
             processNames: [process]);
 
-    private static IEnumerable<string> ChromiumProfiles(string userDataDir)
+    internal static IEnumerable<string> ChromiumProfiles(string userDataDir)
     {
         if (!Directory.Exists(userDataDir))
         {

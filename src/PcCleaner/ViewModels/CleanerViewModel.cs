@@ -40,7 +40,7 @@ public sealed class CleanerViewModel : ObservableObject
         var saved = AppSettings.Current.CategorySelection;
         foreach (var target in CleanTargets.CreateDefault().Where(t => t.IsAvailable))
         {
-            bool? selection = saved.TryGetValue(target.Name, out bool s) ? s : null;
+            bool? selection = target.RememberSelection && saved.TryGetValue(target.Name, out bool s) ? s : null;
             var category = new CleanCategoryViewModel(target, IsAdmin, selection);
             category.PropertyChanged += OnCategoryChanged;
             Categories.Add(category);
@@ -185,6 +185,8 @@ public sealed class CleanerViewModel : ObservableObject
         long freed = 0;
         int deleted = 0;
         int skipped = 0;
+        int cookies = 0;
+        var cookieNotes = new List<string>();
         bool cancelled = false;
         try
         {
@@ -212,11 +214,24 @@ public sealed class CleanerViewModel : ObservableObject
                 var result = await Task.Run(() => category.Target.Clean(progress, ct));
                 category.SetCleanResult(result);
                 freed += result.BytesFreed;
-                deleted += result.FilesDeleted;
-                skipped += result.FilesSkipped;
+                if (category.Target is CookieTarget)
+                {
+                    // Kakor är rader i en databas, inte filer; de räknas för sig.
+                    cookies += result.FilesDeleted;
+                    if (result.Note is { } note)
+                    {
+                        cookieNotes.Add(note);
+                    }
+                }
+                else
+                {
+                    deleted += result.FilesDeleted;
+                    skipped += result.FilesSkipped;
+                }
+
                 doneFiles += expected;
                 Progress = 100.0 * doneFiles / totalFiles;
-                Log.Info($"Rensade {category.Name}: {ByteSize.Format(result.BytesFreed)}, {result.FilesDeleted} filer, {result.FilesSkipped} överhoppade.");
+                Log.Info($"Rensade {category.Name}: {ByteSize.Format(result.BytesFreed)}, {category.Target.CountText(result.FilesDeleted)}, {result.FilesSkipped} överhoppade.");
             }
 
             cancelled |= ct.IsCancellationRequested;
@@ -246,11 +261,24 @@ public sealed class CleanerViewModel : ObservableObject
             return;
         }
 
-        SummaryText = $"Klart! {ByteSize.Format(freed)} frigjordes. {skippedText}".TrimEnd();
+        bool onlyCookies = toClean.All(c => c.Target is CookieTarget);
+        string cookieText = toClean.Any(c => c.Target is CookieTarget)
+            ? cookies == 1 ? "1 kaka togs bort." : $"{cookies:N0} kakor togs bort."
+            : "";
+        string freedText = onlyCookies ? cookieText : $"{ByteSize.Format(freed)} frigjordes. {cookieText}".TrimEnd();
+        SummaryText = $"Klart! {freedText} {skippedText}".TrimEnd();
 
-        string message = skipped > 0
-            ? $"{ByteSize.Format(freed)} frigjordes på datorn.\n\n{skippedText} De kan rensas nästa gång, när programmen är stängda."
-            : $"{ByteSize.Format(freed)} frigjordes på datorn.";
+        string message = freedText;
+        if (skipped > 0)
+        {
+            message += $"\n\n{skippedText} De kan rensas nästa gång, när programmen är stängda.";
+        }
+
+        if (cookieNotes.Count > 0)
+        {
+            message += $"\n\nKakor som lämnades kvar: {string.Join(", ", cookieNotes.Distinct())}. Stäng webbläsaren och försök igen.";
+        }
+
         if (restoreText.Length > 0)
         {
             message += $"\n\n{restoreText}";
@@ -266,7 +294,7 @@ public sealed class CleanerViewModel : ObservableObject
         bool unknown = toClean.Any(c => c.SizeUnknown);
         string title = unknown
             ? total > 0 ? $"Rensa minst {ByteSize.Format(total)}?" : "Starta rensningen?"
-            : $"Rensa {ByteSize.Format(total)}?";
+            : total > 0 ? $"Rensa {ByteSize.Format(total)}?" : "Starta rensningen?";
 
         var lines = new List<string>();
         var permanent = toClean.Where(c => !c.UsesRecycleBin).ToList();
@@ -279,6 +307,11 @@ public sealed class CleanerViewModel : ObservableObject
         if (recycled.Count > 0)
         {
             lines.Add($"{string.Join(", ", recycled.Select(c => c.Name))}: filerna flyttas till papperskorgen.");
+        }
+
+        if (toClean.Any(c => c.Target is CookieTarget { TrackersOnly: false }))
+        {
+            lines.Add("Alla kakor är valt: du loggas ut från nästan alla webbplatser och behöver logga in igen. Se till att du kan dina lösenord.");
         }
 
         if (toClean.Any(c => c.Target is ComponentCleanupTarget))
@@ -308,7 +341,8 @@ public sealed class CleanerViewModel : ObservableObject
 
         return Dialog.Confirm(
             $"{string.Join(", ", running)} är igång",
-            "Filer som används av ett öppet program kan inte tas bort. Stäng programmen först för bästa resultat, eller rensa ändå så tas resten bort.",
+            "Filer som används av ett öppet program kan inte tas bort. Stäng programmen först för bästa resultat, eller rensa ändå så tas resten bort."
+            + (toClean.Any(c => c.Target is CookieTarget) ? "\n\nKakorna i en webbläsare som är igång lämnas orörda. Edge kan vara igång i bakgrunden även när fönstret är stängt." : ""),
             "Rensa ändå",
             DialogKind.Warning);
     }
@@ -320,8 +354,11 @@ public sealed class CleanerViewModel : ObservableObject
             return;
         }
 
-        AppSettings.Current.CategorySelection[category.Name] = category.IsSelected;
-        AppSettings.Current.Save();
+        if (category.Target.RememberSelection)
+        {
+            AppSettings.Current.CategorySelection[category.Name] = category.IsSelected;
+            AppSettings.Current.Save();
+        }
 
         if (!IsBusy && Categories.Any(c => c.State == CategoryState.Scanned))
         {
@@ -341,6 +378,14 @@ public sealed class CleanerViewModel : ObservableObject
             (false, true) => "Komponentrensningens storlek visas efter rensningen.",
             _ => "Det finns inget att rensa bland de valda kategorierna.",
         };
+
+        // Spårarna ingår i "Alla kakor", så de räknas inte två gånger om båda är valda.
+        int cookies = selected.Where(c => c.Target is CookieTarget).Select(c => c.FoundFiles).DefaultIfEmpty(0).Max();
+        if (cookies > 0)
+        {
+            string cookieText = $"{(cookies == 1 ? "1 kaka" : $"{cookies:N0} kakor")} kan tas bort.";
+            SummaryText = total > 0 || unknown ? $"{SummaryText} {cookieText}" : cookieText;
+        }
     }
 
     private void UpdateDriveInfo()

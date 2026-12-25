@@ -2,11 +2,14 @@ using System.Diagnostics;
 
 namespace PcCleaner.Core.Cleaning;
 
-/// <summary>Vad en analys hittade. <paramref name="SizeUnknown"/> betyder att storleken bara kan mätas genom att rensa.</summary>
-public sealed record ScanResult(long Bytes, int Files, bool SizeUnknown = false);
+/// <summary>
+/// Vad en analys hittade. <paramref name="SizeUnknown"/> betyder att storleken bara kan mätas genom att rensa.
+/// <paramref name="Note"/> är en kort upplysning, t.ex. "Firefox är igång".
+/// </summary>
+public sealed record ScanResult(long Bytes, int Files, bool SizeUnknown = false, string? Note = null);
 
 /// <summary>Vad en rensning gjorde. Överhoppade filer används oftast av ett annat program.</summary>
-public sealed record CleanResult(long BytesFreed, int FilesDeleted, int FilesSkipped);
+public sealed record CleanResult(long BytesFreed, int FilesDeleted, int FilesSkipped, string? Note = null);
 
 /// <summary>En fil som visas under Detaljer.</summary>
 public sealed record FileItem(string Path, long Bytes, DateTime Modified);
@@ -42,6 +45,12 @@ public abstract class CleanTarget
 
     /// <summary>Filerna flyttas till papperskorgen i stället för att tas bort direkt.</summary>
     public virtual bool UsesRecycleBin => false;
+
+    /// <summary>Kryssrutans läge sparas till nästa gång programmet startas.</summary>
+    public virtual bool RememberSelection => true;
+
+    /// <summary>Antalet som text, t.ex. "3 filer".</summary>
+    public virtual string CountText(int count) => count == 1 ? "1 fil" : $"{count:N0} filer";
 
     /// <summary>False om kategorin inte finns på datorn, t.ex. en webbläsare som inte är installerad.</summary>
     public virtual bool IsAvailable => true;
