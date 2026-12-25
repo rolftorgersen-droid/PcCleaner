@@ -1,0 +1,31 @@
+name: Kontroll
+
+# Kontrollerar varje ändring, så att fel hittas innan Rolf hämtar den. Inget publiceras härifrån – det gör bygget vid [släpp].
+# Repot är publikt, så minuterna är gratis. Blir det privat igen: ta bort den här filen.
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontroll-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kontroll:
+    # Vid släpp gör det riktiga bygget samma kontroll
+    if: github.event_name == 'pull_request' || !contains(github.event.head_commit.message, '[släpp]')
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Bygg
+        run: dotnet build PcCleaner.slnx -c Release

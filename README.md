@@ -61,7 +61,7 @@ Installationsfilen är inte kodsignerad, så Windows SmartScreen kan visa "Windo
 
 ## Publicering (automatisk)
 
-Bygget i GitHub Actions körs **bara vid släpp**: när en commit på `main` har `[släpp]` i meddelandet. Vanliga ändringar byggs inte utan testas först i Visual Studio.
+Bygget i GitHub Actions körs **bara vid släpp**: när en commit på `main` har `[släpp]` i meddelandet. Vanliga ändringar kontrolleras automatiskt (arbetsflödet *Kontroll*) men publiceras inte.
 
 Höj versionsnumret i `Directory.Build.props` inför släppet. Då gör bygget så här:
 1. bygger programmet och installationsfilen,
