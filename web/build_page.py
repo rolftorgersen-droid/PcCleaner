@@ -4,6 +4,7 @@ Bygger filerna till rolfit.se/program/pccleaner/ (körs av GitHub Actions):
   en.html                 nedladdningssidan på engelska
   version.json            läses av PcCleaner för att hitta uppdateringar
   pccleaner-icon.png         ikonen
+  film-sv.jpg, film-en.jpg  bilderna till filmen på sidan (filmens YouTube-id står i template.html)
 
   python web/build_page.py <version> <installationsfil> <utmapp>
 
@@ -122,7 +123,8 @@ def main():
     with open(os.path.join(outdir, "version.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)
 
-    shutil.copy(os.path.join(HERE, "pccleaner-icon.png"), outdir)
+    for name in ("pccleaner-icon.png", "film-sv.jpg", "film-en.jpg"):
+        shutil.copy(os.path.join(HERE, name), outdir)
     if os.path.exists(setup):
         shutil.copy(setup, outdir)
     print(json.dumps(info, ensure_ascii=False, indent=2))

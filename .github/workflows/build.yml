@@ -218,7 +218,7 @@ jobs:
           }
 
           # Installationsfilen först, versionsfilen sist – så att ingen dator ser en version som inte finns ännu.
-          foreach ($f in @("rolfit/PcCleaner-Setup-$v.exe", "rolfit/pccleaner-icon.png", "rolfit/en.html", "rolfit/index.html", "rolfit/version.json")) {
+          foreach ($f in @("rolfit/PcCleaner-Setup-$v.exe", "rolfit/pccleaner-icon.png", "rolfit/film-sv.jpg", "rolfit/film-en.jpg", "rolfit/en.html", "rolfit/index.html", "rolfit/version.json")) {
             Write-Host "Laddar upp $f"
             $err = & curl.exe --fail --silent --show-error --ssl-reqd --ftp-create-dirs --ftp-pasv `
                      --connect-timeout 30 --retry 2 -T $f $base --user $auth 2>&1

@@ -1,0 +1,55 @@
+name: Sida
+
+# Uppdaterar bara nedladdningssidan rolfit.se/program/pccleaner/ (index.html, en.html och bilderna). Programmet, versionsfilen
+# och installationsfilen rörs inte. Körs vid en commit på main med [sida] i meddelandet, eller för hand under Actions.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bygg-${{ github.ref }}   # samma kö som Bygg, så att de aldrig laddar upp samtidigt
+
+jobs:
+  sida:
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.head_commit.message, '[sida]') && !contains(github.event.head_commit.message, '[släpp]')))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FTP_HOST: ${{ secrets.ROLFIT_FTP_HOST }}
+      FTP_USER: ${{ secrets.ROLFIT_FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.ROLFIT_FTP_PASSWORD }}
+      FTP_DIR: ${{ vars.ROLFIT_FTP_DIR_PCCLEANER || 'public_html/program/pccleaner' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Sidan byggs för den version som är släppt, även om main har hunnit längre.
+      - name: Bygg sidan
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          v=${tag#v}
+          size=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq ".assets[] | select(.name == \"PcCleaner-Setup-$v.exe\") | .size")
+          test -n "$size" || { echo "::error::Installationsfilen för $v finns inte på releasen."; exit 1; }
+          # Bara storleken behövs till sidan, så en tom fil med samma storlek räcker.
+          truncate -s "$size" "PcCleaner-Setup-$v.exe"
+          python3 web/build_page.py "$v" "PcCleaner-Setup-$v.exe" rolfit
+          grep -q "Version $v" rolfit/index.html
+
+      - name: Ladda upp till rolfit.se
+        run: |
+          set -euo pipefail
+          test -n "$FTP_HOST" || { echo "::error::FTP-uppgifterna saknas."; exit 1; }
+          host=$(printf %s "$FTP_HOST" | tr -d '[:space:]' | sed -E 's#^[A-Za-z][A-Za-z0-9+.-]*://##; s#.*@##; s#/.*##')
+          dir=$(printf %s "$FTP_DIR" | sed -E 's#^[ /]+##; s#[ /]+$##')
+          user=$(printf %s "$FTP_USER" | xargs)
+          for f in film-sv.jpg film-en.jpg en.html index.html; do
+            echo "Laddar upp $f"
+            curl --fail --silent --show-error --ssl-reqd --ftp-pasv --connect-timeout 30 --retry 2 -T "rolfit/$f" "ftp://$host/$dir/" --user "$user:$FTP_PASSWORD"
+          done
+          echo "Publicerat: https://rolfit.se/program/pccleaner/"

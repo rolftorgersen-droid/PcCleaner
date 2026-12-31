@@ -37,7 +37,8 @@ Säg ärligt att programmet inte har körts i molnmiljön – kontrollen där ä
 - Bygget och publiceringen: `.github/workflows/build.yml`. FTP-uppgifterna finns som hemligheter
   (`ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER`, `ROLFIT_FTP_PASSWORD`).
 - Nedladdningssidan: `web/template.html` + `web/build_page.py` bygger både `index.html` (svenska) och `en.html` (engelska).
-  Texter skrivs på båda språken i mallen: `{{T:svenska||engelska}}`.
+  Texter skrivs på båda språken i mallen: `{{T:svenska||engelska}}`. Ska bara sidan ändras: commit på `main` med **`[sida]`**
+  startar arbetsflödet **Sida**, som laddar upp sidan utan att röra programmet eller versionen.
 - Kortet på programsidan `rolfit.se/program/`: `web/card.json` (namn, ikon, beskrivning) + `web/program_card.py`.
   Vid publicering hämtar bygget sidan från servern och lägger in/uppdaterar kortet; andra programs kort lämnas orörda.
   Versionen på kortet läses automatiskt från `version.json`.

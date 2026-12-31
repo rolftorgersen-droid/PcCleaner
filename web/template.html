@@ -55,12 +55,20 @@
   code { background: var(--surface2); padding: 1px 6px; border-radius: 5px; font-size: 13.5px; overflow-wrap: anywhere; }
   .lang { margin: 0 0 18px; text-align: right; font-size: 14.5px; font-weight: 600; }
   .back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14.5px; font-weight: 600; text-decoration: none; }
+  .video { position: relative; display: block; width: 100%; aspect-ratio: 1920 / 1020; border-radius: 12px; overflow: hidden; background: #0b0e16; }
+  .video img, .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  .video .play { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: rgba(11, 14, 22, .82); display: grid; place-items: center; transition: transform .2s; }
+  .video .play svg { width: 34px; height: 34px; margin-left: 5px; fill: #fff; }
+  .video:hover .play, .video:focus-visible .play { transform: scale(1.08); }
+  .video:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
   .back:hover { border-color: var(--accent); }
   footer { color: var(--muted); font-size: 13px; margin-top: 40px; text-align: center; }
   @media (max-width: 560px) {
     .wrap { padding: 28px 16px 48px; }
     header img { width: 68px; height: 68px; border-radius: 17px; }
     .btn { width: 100%; justify-content: center; }
+    .video .play { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
+    .video .play svg { width: 24px; height: 24px; margin-left: 3px; }
   }
 </style>
 <!-- rolfit.se: stilen Mjuk och toppmenyn (Online · Program · Säg hej) -->
@@ -98,6 +106,15 @@
     The program follows your Windows language. You can switch between English and Swedish under <em>Settings</em>.}}</p>
 
   <section class="card">
+    <h2>{{T:Se hur det fungerar||See how it works}}</h2>
+    <a class="video" id="film" href="https://www.youtube.com/watch?v={{T:EJiXrLAWXDk||39jzwyAToJo}}" data-id="{{T:EJiXrLAWXDk||39jzwyAToJo}}" aria-label="{{T:Spela filmen om PcCleaner||Play the video about PcCleaner}}">
+      <img src="{{T:film-sv.jpg||film-en.jpg}}" alt="" loading="lazy" width="1280" height="680">
+      <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg></span>
+    </a>
+    <p class="note">{{T:En kort film utan ljud. Den hämtas från YouTube först när du trycker på den.||A short video without sound. It is loaded from YouTube only when you click it.}}</p>
+  </section>
+
+  <section class="card">
     <h2>{{T:Nytt i version||New in version}} {{VERSION}}</h2>
     {{NOTES}}
   </section>
@@ -120,5 +137,21 @@
 
 ||}}  <footer>© {{YEAR}} Rolf Torgersen · <a href="https://rolfit.se/">rolfit.se</a></footer>
 </div>
+<script>
+  // Filmen laddas från YouTube först vid klick (youtube-nocookie.com). Utan JavaScript öppnas den på YouTube.
+  document.getElementById('film').addEventListener('click', function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    var box = document.createElement('div'), f = document.createElement('iframe');
+    box.className = 'video';
+    f.src = 'https://www.youtube-nocookie.com/embed/' + this.dataset.id + '?autoplay=1&rel=0';
+    f.title = this.getAttribute('aria-label');
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    box.appendChild(f);
+    this.replaceWith(box);
+  });
+</script>
 </body>
 </html>
