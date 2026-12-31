@@ -62,11 +62,11 @@ public static class CleanHistory
             var records = Records;
             if (records.Count == 0)
             {
-                return "Ingen rensning har gjorts ännu.";
+                return L.T("Ingen rensning har gjorts ännu.", "No cleaning has been done yet.");
             }
 
-            string times = records.Count == 1 ? "1 rensning" : $"{records.Count} rensningar";
-            return $"Totalt frigjort: {ByteSize.Format(records.Sum(r => r.BytesFreed))} vid {times} · senast {records[^1].Date:yyyy-MM-dd HH:mm}";
+            string times = records.Count == 1 ? L.T("1 rensning", "1 cleaning") : L.T($"{records.Count} rensningar", $"{records.Count} cleanings");
+            return L.T($"Totalt frigjort: {ByteSize.Format(records.Sum(r => r.BytesFreed))} vid {times} · senast {records[^1].Date:yyyy-MM-dd HH:mm}", $"Total freed: {ByteSize.Format(records.Sum(r => r.BytesFreed))} in {times} · latest {records[^1].Date:yyyy-MM-dd HH:mm}");
         }
     }
 

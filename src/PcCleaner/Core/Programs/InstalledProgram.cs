@@ -31,5 +31,5 @@ public sealed record InstalledProgram(
 
     public string SizeText => SizeBytes is long bytes ? ByteSize.Format(bytes) : "";
 
-    public string KindText => Kind == ProgramKind.Store ? "Store-app" : "Program";
+    public string KindText => Kind == ProgramKind.Store ? L.T("Store-app", "Store app") : "Program";
 }

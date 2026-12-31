@@ -3,6 +3,11 @@
 Alla viktiga ändringar i PcCleaner dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.4.0] – 2026-12-31
+
+- **Nytt**: **PcCleaner på engelska.** Välj *Svenska* eller *English* överst under *Inställningar*. Allt följer med: sidorna, råden om autostart, förklaringarna och exporten till PDF och CSV. Första gången väljs språket efter Windows. Vad som rensas är precis som förut, och dina val av kategorier finns kvar när du byter språk.
+- **Nytt**: installationsprogrammet och nedladdningssidan finns också på engelska.
+
 ## [1.3.0] – 2026-12-25
 
 - **Nytt**: **Dubbletter** – en egen sida som hittar filer med exakt samma innehåll, även om de heter olika. Välj mappar, markera kopiorna och flytta dem till papperskorgen. En av filerna behålls alltid, och innehållet jämförs en gång till innan något flyttas.

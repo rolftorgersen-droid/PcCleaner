@@ -30,6 +30,9 @@ public sealed class PackageUpdateItem : ObservableObject
         set => SetProperty(ref _isSelected, value);
     }
 
+    /// <summary>Uppdateringen har provats men misslyckades (programmet är fortfarande gammalt).</summary>
+    public bool Failed { get; set; }
+
     public string Status
     {
         get => _status;

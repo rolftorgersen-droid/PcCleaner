@@ -25,7 +25,7 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
         SelectNoneCommand = new RelayCommand(() => SetAll(false), () => !IsBusy && Items.Count > 0);
     }
 
-    public string Title => "Uppdateringar";
+    public string Title => L.T("Uppdateringar", "Updates");
 
     public ObservableCollection<PackageUpdateItem> Items { get; } = [];
 
@@ -54,7 +54,7 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
         private set => SetProperty(ref _isLoaded, value);
     }
 
-    public int AvailableCount => Items.Count(i => i.Status.Length == 0 || i.Status.StartsWith("Misslyckades", StringComparison.Ordinal));
+    public int AvailableCount => Items.Count(i => i.Status.Length == 0 || i.Failed);
 
     public string SummaryText
     {
@@ -75,14 +75,14 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
     {
         if (WingetMissing)
         {
-            SummaryText = "Windows Pakethanterare (winget) finns inte på datorn. Installera eller uppdatera Appinstalleraren i Microsoft Store.";
+            SummaryText = L.T("Windows Pakethanterare (winget) finns inte på datorn. Installera eller uppdatera Appinstalleraren i Microsoft Store.", "Windows Package Manager (winget) is not on this computer. Install or update App Installer in Microsoft Store.");
             IsLoaded = true;
             return;
         }
 
         IsBusy = true;
         _cts = new CancellationTokenSource();
-        SummaryText = "Letar efter nyare versioner… (kan ta upp till en minut)";
+        SummaryText = L.T("Letar efter nyare versioner… (kan ta upp till en minut)", "Checking for newer versions… (can take up to a minute)");
         try
         {
             var updates = await Winget.GetUpdatesAsync(_cts.Token);
@@ -94,21 +94,21 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
 
             SummaryText = Items.Count switch
             {
-                0 => "Alla program som winget känner till är uppdaterade.",
-                1 => "1 program kan uppdateras.",
-                _ => $"{Items.Count} program kan uppdateras.",
+                0 => L.T("Alla program som winget känner till är uppdaterade.", "All programs that winget knows about are up to date."),
+                1 => L.T("1 program kan uppdateras.", "1 program can be updated."),
+                _ => L.T($"{Items.Count} program kan uppdateras.", $"{Items.Count} programs can be updated."),
             };
             IsLoaded = true;
             OnPropertyChanged(nameof(AvailableCount));
         }
         catch (OperationCanceledException)
         {
-            SummaryText = "Avbrutet.";
+            SummaryText = L.T("Avbrutet.", "Cancelled.");
         }
         catch (Exception ex)
         {
             Log.Warning($"Programuppdateringar kunde inte läsas: {ex.Message}");
-            SummaryText = $"Det gick inte att läsa uppdateringarna: {ex.Message}";
+            SummaryText = L.T($"Det gick inte att läsa uppdateringarna: {ex.Message}", $"Could not read the updates: {ex.Message}");
             IsLoaded = true;
         }
         finally
@@ -126,11 +126,11 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
             return;
         }
 
-        string what = items.Count == 1 ? items[0].Name : $"{items.Count} program";
+        string what = items.Count == 1 ? items[0].Name : L.T($"{items.Count} program", $"{items.Count} programs");
         if (!Dialog.Confirm(
-                $"Uppdatera {what}?",
-                "Programmen uppdateras ett i taget med tillverkarnas egna installationsprogram. Stäng programmen först. Vissa installationsprogram frågar om administratörsbehörighet.",
-                "Uppdatera"))
+                L.T($"Uppdatera {what}?", $"Update {what}?"),
+                L.T("Programmen uppdateras ett i taget med tillverkarnas egna installationsprogram. Stäng programmen först. Vissa installationsprogram frågar om administratörsbehörighet.", "The programs are updated one at a time with the manufacturers' own installers. Close the programs first. Some installers ask for administrator rights."),
+                L.T("Uppdatera", "Update")))
         {
             return;
         }
@@ -149,11 +149,13 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
                     break;
                 }
 
-                SummaryText = $"Uppdaterar {item.Name} ({i + 1} av {items.Count})…";
-                item.Status = "Uppdaterar…";
+                SummaryText = L.T($"Uppdaterar {item.Name} ({i + 1} av {items.Count})…", $"Updating {item.Name} ({i + 1} of {items.Count})…");
+                item.Failed = false;
+                item.Status = L.T("Uppdaterar…", "Updating…");
                 try
                 {
                     var result = await Winget.UpgradeAsync(item.Package, _cts.Token);
+                    item.Failed = !result.Success;
                     item.Status = result.Message;
                     if (result.Success)
                     {
@@ -167,12 +169,13 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
                 }
                 catch (OperationCanceledException)
                 {
-                    item.Status = "Avbrutet";
+                    item.Status = L.T("Avbrutet", "Cancelled");
                     break;
                 }
                 catch (Exception ex)
                 {
-                    item.Status = $"Misslyckades: {ex.Message}";
+                    item.Failed = true;
+                    item.Status = L.T($"Misslyckades: {ex.Message}", $"Failed: {ex.Message}");
                     failed++;
                 }
             }
@@ -186,8 +189,8 @@ public sealed class UpdatesViewModel : ObservableObject, ILoadOnDemand
         }
 
         SummaryText = failed == 0
-            ? $"Klart! {ok} program uppdaterades."
-            : $"{ok} program uppdaterades, {failed} misslyckades. Se kolumnen Status.";
+            ? L.T($"Klart! {ok} program uppdaterades.", $"Done! {ok} programs were updated.")
+            : L.T($"{ok} program uppdaterades, {failed} misslyckades. Se kolumnen Status.", $"{ok} programs were updated, {failed} failed. See the Status column.");
     }
 
     private void SetAll(bool value)

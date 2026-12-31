@@ -24,7 +24,7 @@ public sealed class FolderContentsTarget : CleanTarget
     /// <param name="recycle">Flytta filerna till papperskorgen i stället för att ta bort dem direkt.</param>
     /// <param name="processNames">Program som bör vara stängda, t.ex. "chrome".</param>
     public FolderContentsTarget(
-        string name,
+        (string Sv, string En) name,
         string description,
         Func<IEnumerable<string>> roots,
         string pattern = "*",

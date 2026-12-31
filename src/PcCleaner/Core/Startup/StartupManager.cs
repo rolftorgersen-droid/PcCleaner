@@ -94,7 +94,7 @@ public static class StartupManager
                 var (hive, view) = RegistryLocation(entry.Source);
                 using var baseKey = RegistryKey.OpenBaseKey(hive, view);
                 using var run = baseKey.OpenSubKey(RunKey, writable: true)
-                                ?? throw new InvalidOperationException("Autostartnyckeln finns inte.");
+                                ?? throw new InvalidOperationException(L.T("Autostartnyckeln finns inte.", "The startup registry key does not exist."));
                 run.DeleteValue(entry.ApprovalName, throwOnMissingValue: false);
                 RemoveApproval(entry);
                 break;
@@ -104,7 +104,7 @@ public static class StartupManager
             case StartupSource.CommonFolder:
                 if (!ShellFiles.MoveToRecycleBin(entry.Command))
                 {
-                    throw new UnauthorizedAccessException("Genvägen kunde inte tas bort.");
+                    throw new UnauthorizedAccessException(L.T("Genvägen kunde inte tas bort.", "The shortcut could not be deleted."));
                 }
 
                 RemoveApproval(entry);
@@ -115,7 +115,7 @@ public static class StartupManager
                 break;
 
             default:
-                throw new InvalidOperationException("Den här posten kan inte tas bort här.");
+                throw new InvalidOperationException(L.T("Den här posten kan inte tas bort här.", "This entry cannot be removed here."));
         }
 
         Log.Info($"Tog bort autostartpost: {entry.Name} ({entry.LocationText})");

@@ -79,19 +79,19 @@ public sealed class CleanCategoryViewModel : ObservableObject
 
     public string StatusText => State switch
     {
-        CategoryState.NotScanned => "Inte analyserad",
-        CategoryState.Scanning => "Analyserar…",
-        CategoryState.Cleaning when _cleanedSoFar > 0 => $"Rensar… {Target.CountText(_cleanedSoFar)}",
-        CategoryState.Cleaning => "Rensar…",
-        CategoryState.RequiresAdmin => "Kräver administratör",
-        CategoryState.Scanned when _scan is { SizeUnknown: true } => "Storleken visas efter rensningen",
+        CategoryState.NotScanned => L.T("Inte analyserad", "Not analyzed"),
+        CategoryState.Scanning => L.T("Analyserar…", "Analyzing…"),
+        CategoryState.Cleaning when _cleanedSoFar > 0 => L.T($"Rensar… {Target.CountText(_cleanedSoFar)}", $"Cleaning… {Target.CountText(_cleanedSoFar)}"),
+        CategoryState.Cleaning => L.T("Rensar…", "Cleaning…"),
+        CategoryState.RequiresAdmin => L.T("Kräver administratör", "Requires administrator"),
+        CategoryState.Scanned when _scan is { SizeUnknown: true } => L.T("Storleken visas efter rensningen", "The size is shown after cleaning"),
         CategoryState.Scanned when Target is CookieTarget && _scan is { } cookies =>
-            WithNote(cookies.Files > 0 ? Target.CountText(cookies.Files) : cookies.Note is null ? "Inget att rensa" : "", cookies.Note),
+            WithNote(cookies.Files > 0 ? Target.CountText(cookies.Files) : cookies.Note is null ? L.T("Inget att rensa", "Nothing to clean") : "", cookies.Note),
         CategoryState.Scanned when _scan is { Files: > 0 } scan =>
             $"{ByteSize.Format(scan.Bytes)} · {Target.CountText(scan.Files)}",
-        CategoryState.Scanned => "Inget att rensa",
+        CategoryState.Scanned => L.T("Inget att rensa", "Nothing to clean"),
         CategoryState.Cleaned when Target is CookieTarget && _clean is { } cookies =>
-            WithNote(cookies.FilesDeleted > 0 ? $"Rensat {Target.CountText(cookies.FilesDeleted)}" : "", cookies.Note),
+            WithNote(cookies.FilesDeleted > 0 ? L.T($"Rensat {Target.CountText(cookies.FilesDeleted)}", $"Cleaned {Target.CountText(cookies.FilesDeleted)}") : "", cookies.Note),
         CategoryState.Cleaned when _clean is { } clean => CleanedText(clean),
         _ => "",
     };
@@ -144,11 +144,11 @@ public sealed class CleanCategoryViewModel : ObservableObject
             var running = cookies.RunningProcesses();
             ListWindow.ShowList(
                 Name,
-                Description + (hosts.Count > 0 ? "\n\nNedan visas webbplatserna vars kakor skulle tas bort." : ""),
+                Description + (hosts.Count > 0 ? L.T("\n\nNedan visas webbplatserna vars kakor skulle tas bort.", "\n\nBelow are the websites whose cookies would be deleted.") : ""),
                 hosts.Select(h => new ListItem(h.Host, h.Browser, Target.CountText((int)Math.Min(h.Count, int.MaxValue)), isChecked: false)).ToList(),
                 running.Count > 0
-                    ? "Stäng webbläsaren och öppna Detaljer igen för att se kakorna."
-                    : "Det finns inget att rensa i den här kategorin just nu.");
+                    ? L.T("Stäng webbläsaren och öppna Detaljer igen för att se kakorna.", "Close the browser and open Details again to see the cookies.")
+                    : L.T("Det finns inget att rensa i den här kategorin just nu.", "There is nothing to clean in this category right now."));
             return;
         }
 
@@ -156,7 +156,7 @@ public sealed class CleanCategoryViewModel : ObservableObject
         var files = await Task.Run(() => Target.LargestFiles(50, CancellationToken.None));
 
         var items = new List<ListItem>();
-        items.AddRange(locations.Select(l => new ListItem(l, "Mapp som rensas", isChecked: false)));
+        items.AddRange(locations.Select(l => new ListItem(l, L.T("Mapp som rensas", "Folder to be cleaned"), isChecked: false)));
         items.AddRange(files.Select(f => new ListItem(
             System.IO.Path.GetFileName(f.Path),
             f.Path,
@@ -166,15 +166,15 @@ public sealed class CleanCategoryViewModel : ObservableObject
         string message = Description;
         if (files.Count > 0)
         {
-            message += $"\n\nNedan visas mapparna och de {files.Count} största filerna som skulle rensas.";
+            message += L.T($"\n\nNedan visas mapparna och de {files.Count} största filerna som skulle rensas.", $"\n\nBelow are the folders and the {files.Count} largest files that would be cleaned.");
         }
 
         if (Target.UsesRecycleBin)
         {
-            message += " Filerna flyttas till papperskorgen.";
+            message += L.T(" Filerna flyttas till papperskorgen.", " The files are moved to the Recycle Bin.");
         }
 
-        ListWindow.ShowList(Name, message, items, "Det finns inget att rensa i den här kategorin just nu.");
+        ListWindow.ShowList(Name, message, items, L.T("Det finns inget att rensa i den här kategorin just nu.", "There is nothing to clean in this category right now."));
     }
 
     private static string WithNote(string text, string? note) =>
@@ -182,7 +182,7 @@ public sealed class CleanCategoryViewModel : ObservableObject
 
     private string CleanedText(CleanResult clean)
     {
-        string text = clean.BytesFreed > 0 ? $"Rensat {ByteSize.Format(clean.BytesFreed)}" : "Rensat";
-        return clean.FilesSkipped > 0 ? $"{text} · {Target.CountText(clean.FilesSkipped)} kunde inte tas bort" : text;
+        string text = clean.BytesFreed > 0 ? L.T($"Rensat {ByteSize.Format(clean.BytesFreed)}", $"Cleaned {ByteSize.Format(clean.BytesFreed)}") : L.T("Rensat", "Cleaned");
+        return clean.FilesSkipped > 0 ? L.T($"{text} · {Target.CountText(clean.FilesSkipped)} kunde inte tas bort", $"{text} · {Target.CountText(clean.FilesSkipped)} could not be deleted") : text;
     }
 }

@@ -26,7 +26,7 @@ public sealed class CleanerViewModel : ObservableObject
     };
 
     private bool _isBusy;
-    private string _summaryText = "Klicka på Analysera för att se hur mycket som kan rensas.";
+    private string _summaryText = L.T("Klicka på Analysera för att se hur mycket som kan rensas.", "Click Analyze to see how much can be cleaned.");
     private string _driveText = "";
     private double _driveUsedPercent;
     private double _progress;
@@ -40,7 +40,7 @@ public sealed class CleanerViewModel : ObservableObject
         var saved = AppSettings.Current.CategorySelection;
         foreach (var target in CleanTargets.CreateDefault().Where(t => t.IsAvailable))
         {
-            bool? selection = target.RememberSelection && saved.TryGetValue(target.Name, out bool s) ? s : null;
+            bool? selection = target.RememberSelection && saved.TryGetValue(target.Key, out bool s) ? s : null;
             var category = new CleanCategoryViewModel(target, IsAdmin, selection);
             category.PropertyChanged += OnCategoryChanged;
             Categories.Add(category);
@@ -49,12 +49,12 @@ public sealed class CleanerViewModel : ObservableObject
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => !IsBusy);
         CleanCommand = new AsyncRelayCommand(CleanAsync, () => !IsBusy && SelectedToClean.Any());
         CancelCommand = new RelayCommand(Cancel, () => IsBusy && _cts is { IsCancellationRequested: false });
-        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Title));
+        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Pages.Cleaning));
 
         UpdateDriveInfo();
     }
 
-    public string Title => "Rensning";
+    public string Title => L.T("Rensning", "Cleanup");
 
     public ObservableCollection<CleanCategoryViewModel> Categories { get; } = [];
 
@@ -113,7 +113,7 @@ public sealed class CleanerViewModel : ObservableObject
     private void Cancel()
     {
         _cts?.Cancel();
-        SummaryText = "Avbryter…";
+        SummaryText = L.T("Avbryter…", "Cancelling…");
     }
 
     private async Task AnalyzeAsync()
@@ -128,7 +128,7 @@ public sealed class CleanerViewModel : ObservableObject
             for (int i = 0; i < toScan.Count; i++)
             {
                 var category = toScan[i];
-                SummaryText = $"Analyserar {category.Name}…";
+                SummaryText = L.T($"Analyserar {category.Name}…", $"Analyzing {category.Name}…");
                 category.BeginScan();
                 try
                 {
@@ -142,7 +142,7 @@ public sealed class CleanerViewModel : ObservableObject
                         rest.ResetScan();
                     }
 
-                    SummaryText = "Analysen avbröts.";
+                    SummaryText = L.T("Analysen avbröts.", "The analysis was cancelled.");
                     return;
                 }
 
@@ -177,8 +177,8 @@ public sealed class CleanerViewModel : ObservableObject
         string restoreText = "";
         if (AppSettings.Current.CreateRestorePoint && IsAdmin && toClean.Any(c => c.Target.RequiresAdmin))
         {
-            SummaryText = "Skapar återställningspunkt…";
-            var restore = await Task.Run(() => RestorePoint.TryCreate("PcCleaner – före rensning"));
+            SummaryText = L.T("Skapar återställningspunkt…", "Creating restore point…");
+            var restore = await Task.Run(() => RestorePoint.TryCreate(L.T("PcCleaner – före rensning", "PcCleaner – before cleaning")));
             restoreText = restore.Message;
         }
 
@@ -201,7 +201,7 @@ public sealed class CleanerViewModel : ObservableObject
                     break;
                 }
 
-                SummaryText = $"Rensar {category.Name}…";
+                SummaryText = L.T($"Rensar {category.Name}…", $"Cleaning {category.Name}…");
                 category.BeginClean();
                 long before = doneFiles;
                 int expected = Math.Max(1, category.FoundFiles);
@@ -252,31 +252,31 @@ public sealed class CleanerViewModel : ObservableObject
         }
 
         string skippedText = skipped > 0
-            ? $"{skipped:N0} filer används av andra program och sparades."
+            ? L.T($"{skipped:N0} filer används av andra program och sparades.", $"{skipped:N0} files are used by other programs and were kept.")
             : "";
 
         if (cancelled)
         {
-            SummaryText = $"Rensningen avbröts. {ByteSize.Format(freed)} hann frigöras.";
+            SummaryText = L.T($"Rensningen avbröts. {ByteSize.Format(freed)} hann frigöras.", $"The cleaning was cancelled. {ByteSize.Format(freed)} had been freed.");
             return;
         }
 
         bool onlyCookies = toClean.All(c => c.Target is CookieTarget);
         string cookieText = toClean.Any(c => c.Target is CookieTarget)
-            ? cookies == 1 ? "1 kaka togs bort." : $"{cookies:N0} kakor togs bort."
+            ? cookies == 1 ? L.T("1 kaka togs bort.", "1 cookie was deleted.") : L.T($"{cookies:N0} kakor togs bort.", $"{cookies:N0} cookies were deleted.")
             : "";
-        string freedText = onlyCookies ? cookieText : $"{ByteSize.Format(freed)} frigjordes. {cookieText}".TrimEnd();
-        SummaryText = $"Klart! {freedText} {skippedText}".TrimEnd();
+        string freedText = onlyCookies ? cookieText : L.T($"{ByteSize.Format(freed)} frigjordes. {cookieText}", $"{ByteSize.Format(freed)} freed. {cookieText}").TrimEnd();
+        SummaryText = L.T($"Klart! {freedText} {skippedText}", $"Done! {freedText} {skippedText}").TrimEnd();
 
         string message = freedText;
         if (skipped > 0)
         {
-            message += $"\n\n{skippedText} De kan rensas nästa gång, när programmen är stängda.";
+            message += L.T($"\n\n{skippedText} De kan rensas nästa gång, när programmen är stängda.", $"\n\n{skippedText} They can be cleaned next time, when the programs are closed.");
         }
 
         if (cookieNotes.Count > 0)
         {
-            message += $"\n\nKakor som lämnades kvar: {string.Join(", ", cookieNotes.Distinct())}. Stäng webbläsaren och försök igen.";
+            message += L.T($"\n\nKakor som lämnades kvar: {string.Join(", ", cookieNotes.Distinct())}. Stäng webbläsaren och försök igen.", $"\n\nCookies that were left: {string.Join(", ", cookieNotes.Distinct())}. Close the browser and try again.");
         }
 
         if (restoreText.Length > 0)
@@ -284,7 +284,7 @@ public sealed class CleanerViewModel : ObservableObject
             message += $"\n\n{restoreText}";
         }
 
-        Dialog.Show("Rensningen är klar", message, DialogKind.Success);
+        Dialog.Show(L.T("Rensningen är klar", "The cleaning is done"), message, DialogKind.Success);
     }
 
     /// <summary>Frågar före rensningen och varnar för program som är igång.</summary>
@@ -293,33 +293,33 @@ public sealed class CleanerViewModel : ObservableObject
         long total = toClean.Sum(c => c.FoundBytes);
         bool unknown = toClean.Any(c => c.SizeUnknown);
         string title = unknown
-            ? total > 0 ? $"Rensa minst {ByteSize.Format(total)}?" : "Starta rensningen?"
-            : total > 0 ? $"Rensa {ByteSize.Format(total)}?" : "Starta rensningen?";
+            ? total > 0 ? L.T($"Rensa minst {ByteSize.Format(total)}?", $"Clean at least {ByteSize.Format(total)}?") : L.T("Starta rensningen?", "Start cleaning?")
+            : total > 0 ? L.T($"Rensa {ByteSize.Format(total)}?", $"Clean {ByteSize.Format(total)}?") : L.T("Starta rensningen?", "Start cleaning?");
 
         var lines = new List<string>();
         var permanent = toClean.Where(c => !c.UsesRecycleBin).ToList();
         var recycled = toClean.Where(c => c.UsesRecycleBin).ToList();
         if (permanent.Count > 0)
         {
-            lines.Add("Filerna tas bort permanent och kan inte återställas.");
+            lines.Add(L.T("Filerna tas bort permanent och kan inte återställas.", "The files are deleted permanently and cannot be restored."));
         }
 
         if (recycled.Count > 0)
         {
-            lines.Add($"{string.Join(", ", recycled.Select(c => c.Name))}: filerna flyttas till papperskorgen.");
+            lines.Add(L.T($"{string.Join(", ", recycled.Select(c => c.Name))}: filerna flyttas till papperskorgen.", $"{string.Join(", ", recycled.Select(c => c.Name))}: the files are moved to the Recycle Bin."));
         }
 
         if (toClean.Any(c => c.Target is CookieTarget { TrackersOnly: false }))
         {
-            lines.Add("Alla kakor är valt: du loggas ut från nästan alla webbplatser och behöver logga in igen. Se till att du kan dina lösenord.");
+            lines.Add(L.T("Alla kakor är valt: du loggas ut från nästan alla webbplatser och behöver logga in igen. Se till att du kan dina lösenord.", "All cookies is selected: you will be signed out of almost all websites and need to sign in again. Make sure you know your passwords."));
         }
 
         if (toClean.Any(c => c.Target is ComponentCleanupTarget))
         {
-            lines.Add("Windows komponentrensning kan ta 5–20 minuter.");
+            lines.Add(L.T("Windows komponentrensning kan ta 5–20 minuter.", "Windows component cleanup can take 5–20 minutes."));
         }
 
-        if (!Dialog.Confirm(title, string.Join("\n\n", lines), "Rensa", DialogKind.Warning))
+        if (!Dialog.Confirm(title, string.Join("\n\n", lines), L.T("Rensa", "Clean"), DialogKind.Warning))
         {
             return false;
         }
@@ -340,10 +340,10 @@ public sealed class CleanerViewModel : ObservableObject
         }
 
         return Dialog.Confirm(
-            $"{string.Join(", ", running)} är igång",
-            "Filer som används av ett öppet program kan inte tas bort. Stäng programmen först för bästa resultat, eller rensa ändå så tas resten bort."
-            + (toClean.Any(c => c.Target is CookieTarget) ? "\n\nKakorna i en webbläsare som är igång lämnas orörda. Edge kan vara igång i bakgrunden även när fönstret är stängt." : ""),
-            "Rensa ändå",
+            L.T($"{string.Join(", ", running)} är igång", $"{string.Join(", ", running)} is running"),
+            L.T("Filer som används av ett öppet program kan inte tas bort. Stäng programmen först för bästa resultat, eller rensa ändå så tas resten bort.", "Files used by an open program cannot be deleted. Close the programs first for the best result, or clean anyway to delete the rest.")
+            + (toClean.Any(c => c.Target is CookieTarget) ? L.T("\n\nKakorna i en webbläsare som är igång lämnas orörda. Edge kan vara igång i bakgrunden även när fönstret är stängt.", "\n\nCookies in a browser that is running are left untouched. Edge can be running in the background even when its window is closed.") : ""),
+            L.T("Rensa ändå", "Clean anyway"),
             DialogKind.Warning);
     }
 
@@ -356,7 +356,7 @@ public sealed class CleanerViewModel : ObservableObject
 
         if (category.Target.RememberSelection)
         {
-            AppSettings.Current.CategorySelection[category.Name] = category.IsSelected;
+            AppSettings.Current.CategorySelection[category.Target.Key] = category.IsSelected;
             AppSettings.Current.Save();
         }
 
@@ -373,17 +373,17 @@ public sealed class CleanerViewModel : ObservableObject
         bool unknown = selected.Any(c => c.SizeUnknown);
         SummaryText = (total > 0, unknown) switch
         {
-            (true, false) => $"{ByteSize.Format(total)} kan rensas bland de valda kategorierna.",
-            (true, true) => $"Minst {ByteSize.Format(total)} kan rensas bland de valda kategorierna.",
-            (false, true) => "Komponentrensningens storlek visas efter rensningen.",
-            _ => "Det finns inget att rensa bland de valda kategorierna.",
+            (true, false) => L.T($"{ByteSize.Format(total)} kan rensas bland de valda kategorierna.", $"{ByteSize.Format(total)} can be cleaned in the selected categories."),
+            (true, true) => L.T($"Minst {ByteSize.Format(total)} kan rensas bland de valda kategorierna.", $"At least {ByteSize.Format(total)} can be cleaned in the selected categories."),
+            (false, true) => L.T("Komponentrensningens storlek visas efter rensningen.", "The size of the component cleanup is shown after cleaning."),
+            _ => L.T("Det finns inget att rensa bland de valda kategorierna.", "There is nothing to clean in the selected categories."),
         };
 
         // Spårarna ingår i "Alla kakor", så de räknas inte två gånger om båda är valda.
         int cookies = selected.Where(c => c.Target is CookieTarget).Select(c => c.FoundFiles).DefaultIfEmpty(0).Max();
         if (cookies > 0)
         {
-            string cookieText = $"{(cookies == 1 ? "1 kaka" : $"{cookies:N0} kakor")} kan tas bort.";
+            string cookieText = L.T($"{(cookies == 1 ? "1 kaka" : $"{cookies:N0} kakor")} kan tas bort.", $"{(cookies == 1 ? "1 cookie" : $"{cookies:N0} cookies")} can be deleted.");
             SummaryText = total > 0 || unknown ? $"{SummaryText} {cookieText}" : cookieText;
         }
     }
@@ -404,8 +404,8 @@ public sealed class CleanerViewModel : ObservableObject
                 return;
             }
 
-            string label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Lokal disk" : drive.VolumeLabel;
-            DriveText = $"{label} ({root.TrimEnd('\\')}) – {ByteSize.Format(drive.AvailableFreeSpace)} ledigt av {ByteSize.Format(drive.TotalSize)}";
+            string label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? L.T("Lokal disk", "Local disk") : drive.VolumeLabel;
+            DriveText = L.T($"{label} ({root.TrimEnd('\\')}) – {ByteSize.Format(drive.AvailableFreeSpace)} ledigt av {ByteSize.Format(drive.TotalSize)}", $"{label} ({root.TrimEnd('\\')}) – {ByteSize.Format(drive.AvailableFreeSpace)} free of {ByteSize.Format(drive.TotalSize)}");
             DriveUsedPercent = 100.0 * (drive.TotalSize - drive.TotalFreeSpace) / drive.TotalSize;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

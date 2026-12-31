@@ -45,9 +45,9 @@ public sealed class DiskEntry
 
     public string SizeText => ByteSize.Format(Size);
 
-    public string PercentText => Percent >= 0.1 ? $"{Percent:0.#} %" : "";
+    public string PercentText => Percent >= 0.1 ? L.T($"{Percent:0.#} %", $"{Percent:0.#}%") : "";
 
-    public string FilesText => IsFolder ? (Folder!.Inaccessible ? "Ingen behörighet" : $"{Files:N0}") : "";
+    public string FilesText => IsFolder ? (Folder!.Inaccessible ? L.T("Ingen behörighet", "No permission") : $"{Files:N0}") : "";
 
     public string ModifiedText => Modified?.ToString("yyyy-MM-dd") ?? "";
 }

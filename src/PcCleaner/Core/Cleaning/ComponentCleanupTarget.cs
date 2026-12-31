@@ -12,8 +12,8 @@ public sealed class ComponentCleanupTarget : CleanTarget
 {
     public ComponentCleanupTarget()
         : base(
-            "Windows komponentrensning",
-            "Tar bort gamla versioner av systemfiler som ersatts av uppdateringar (Windows egen DISM-rensning). Brukar frigöra mest av allt, men tar 5–20 minuter. Installerade uppdateringar kan inte avinstalleras efteråt.",
+            ("Windows komponentrensning", "Windows component cleanup"),
+            L.T("Tar bort gamla versioner av systemfiler som ersatts av uppdateringar (Windows egen DISM-rensning). Brukar frigöra mest av allt, men tar 5–20 minuter. Installerade uppdateringar kan inte avinstalleras efteråt.", "Removes old versions of system files that have been replaced by updates (Windows' own DISM cleanup). Usually frees the most space, but takes 5–20 minutes. Installed updates cannot be uninstalled afterwards."),
             requiresAdmin: true,
             selectedByDefault: false)
     {

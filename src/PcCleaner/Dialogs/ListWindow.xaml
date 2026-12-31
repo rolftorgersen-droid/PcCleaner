@@ -1,6 +1,7 @@
 <Window x:Class="PcCleaner.Dialogs.ListWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PcCleaner"
         xmlns:dialogs="clr-namespace:PcCleaner.Dialogs"
         Width="720" Height="560"
         MinWidth="480" MinHeight="320"
@@ -22,8 +23,8 @@
                 Padding="20,12">
             <DockPanel>
                 <StackPanel x:Name="SelectButtons" DockPanel.Dock="Left" Orientation="Horizontal">
-                    <Button Content="Markera alla" Style="{StaticResource LinkButton}" Click="OnSelectAll" />
-                    <Button Content="Avmarkera alla" Style="{StaticResource LinkButton}" Click="OnSelectNone" />
+                    <Button Content="{l:T 'Markera alla', 'Select all'}" Style="{StaticResource LinkButton}" Click="OnSelectAll" />
+                    <Button Content="{l:T 'Avmarkera alla', 'Deselect all'}" Style="{StaticResource LinkButton}" Click="OnSelectNone" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="SecondaryButton"

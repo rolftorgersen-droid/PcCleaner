@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="sv">
+<html lang="{{T:sv||en}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PcCleaner – ladda ner | RolfIT</title>
-<meta name="description" content="PcCleaner för Windows: rensa skräpfiler och cache, avinstallera program och deras rester och styr vad som startar automatiskt.">
+<title>{{T:PcCleaner – ladda ner||PcCleaner – free download}} | RolfIT</title>
+<meta name="description" content="{{T:PcCleaner för Windows: rensa skräpfiler och cache, avinstallera program och deras rester och styr vad som startar automatiskt.||PcCleaner for Windows: remove junk files and cache, uninstall programs and their leftovers, and control what starts automatically.}}">
+<link rel="alternate" hreflang="sv" href="https://rolfit.se/program/pccleaner/">
+<link rel="alternate" hreflang="en" href="https://rolfit.se/program/pccleaner/en.html">
+<link rel="canonical" href="https://rolfit.se/program/pccleaner/{{T:||en.html}}">
 <link rel="icon" type="image/png" href="pccleaner-icon.png">
 <style>
   :root {
@@ -50,6 +53,7 @@
   details ul { margin-top: 8px; color: var(--muted); font-size: 14.5px; }
   details ul strong { color: var(--text); }
   code { background: var(--surface2); padding: 1px 6px; border-radius: 5px; font-size: 13.5px; overflow-wrap: anywhere; }
+  .lang { margin: 0 0 18px; text-align: right; font-size: 14.5px; font-weight: 600; }
   .back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14.5px; font-weight: 600; text-decoration: none; }
   .back:hover { border-color: var(--accent); }
   footer { color: var(--muted); font-size: 13px; margin-top: 40px; text-align: center; }
@@ -66,51 +70,55 @@
 </head>
 <body>
 <div class="wrap">
+  <p class="lang">{{T:<a href="en.html" lang="en" hreflang="en">In English</a>||<a href="./" lang="sv" hreflang="sv">På svenska</a>}}</p>
   <header>
     <img src="pccleaner-icon.png" alt="">
     <div>
       <h1>Pc<span>Cleaner</span></h1>
-      <p class="tag">Städa datorn på ett säkert sätt – skräpfiler, cache, program som inte används och onödig autostart.</p>
+      <p class="tag">{{T:Städa datorn på ett säkert sätt – skräpfiler, cache, program som inte används och onödig autostart.||Clean your computer safely – junk files, cache, unused programs and startup clutter.}}</p>
     </div>
   </header>
 
   <section class="card download">
     <div>
       <div class="ver">Version {{VERSION}}</div>
-      <div class="meta">Publicerad {{DATE}} · {{SIZE}} · Windows 10 och 11 (64-bitars)</div>
+      <div class="meta">{{T:Publicerad||Released}} {{DATE}} · {{SIZE}} · {{T:Windows 10 och 11 (64-bitars) · Svenska och engelska||Windows 10 and 11 (64-bit) · English and Swedish}}</div>
     </div>
     <a class="btn" href="{{FILE}}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
-      Ladda ner
+      {{T:Ladda ner||Download}}
     </a>
   </section>
-  <p class="note">Kör filen och följ guiden. Inga administratörsrättigheter behövs för att installera, och .NET följer med.
+  <p class="note">{{T:Kör filen och följ guiden. Inga administratörsrättigheter behövs för att installera, och .NET följer med.
     Varnar Windows SmartScreen klickar du på <em>Mer information</em> → <em>Kör ändå</em>.
     Systemkategorierna låses upp inifrån programmet med <em>Starta om som administratör</em>.
-    PcCleaner uppdaterar sig självt – klicka på <em>Installera nu</em> när raden visas överst i fönstret.</p>
+    PcCleaner uppdaterar sig självt – klicka på <em>Installera nu</em> när raden visas överst i fönstret.||Run the file and follow the guide. No administrator rights are needed to install, and .NET is included.
+    If Windows SmartScreen shows a warning, click <em>More info</em> → <em>Run anyway</em>.
+    The system categories are unlocked from inside the program with <em>Restart as administrator</em>.
+    The program follows your Windows language. You can switch between English and Swedish under <em>Settings</em>.}}</p>
 
   <section class="card">
-    <h2>Nytt i version {{VERSION}}</h2>
+    <h2>{{T:Nytt i version||New in version}} {{VERSION}}</h2>
     {{NOTES}}
   </section>
 
   <div class="grid">
-    <div class="feat"><b>Rensning</b><p>Temporära filer, papperskorgen, cache för Chrome, Edge, Brave, Firefox, Teams, Discord och Spotify, miniatyrbilder och kraschrapporter.</p></div>
-    <div class="feat"><b>Dubbletter</b><p>Hittar filer med exakt samma innehåll. En behålls alltid, och kopiorna flyttas till papperskorgen.</p></div>
-    <div class="feat"><b>Spårare och kakor</b><p>Ta bort kakor från kända annons- och spårningsföretag och förbli inloggad – eller rensa alla kakor.</p></div>
-    <div class="feat"><b>Windows egna skräpfiler</b><p>Windows Temp, Update-filer, leveransoptimering, loggfiler och Windows komponentrensning (DISM).</p></div>
-    <div class="feat"><b>Säkert och tydligt</b><p>Analysera först, se detaljer och de största filerna, avbryt när du vill. Varnar om webbläsaren är igång.</p></div>
-    <div class="feat"><b>Program och Store-appar</b><p>Sök, filtrera och avinstallera – och ta bort mappar och registerposter som blev kvar.</p></div>
-    <div class="feat"><b>Autostart</b><p>Registret, autostartmapparna, schemalagda uppgifter och Store-appar. Slå av och på, och ta bort trasiga poster.</p></div>
-    <div class="feat"><b>Export och historik</b><p>Spara programlistan som CSV eller PDF och se hur mycket som har frigjorts över tid.</p></div>
+    <div class="feat"><b>{{T:Rensning||Cleanup}}</b><p>{{T:Temporära filer, papperskorgen, cache för Chrome, Edge, Brave, Firefox, Teams, Discord och Spotify, miniatyrbilder och kraschrapporter.||Temporary files, the Recycle Bin, cache for Chrome, Edge, Brave, Firefox, Teams, Discord and Spotify, thumbnails and crash reports.}}</p></div>
+    <div class="feat"><b>{{T:Dubbletter||Duplicates}}</b><p>{{T:Hittar filer med exakt samma innehåll. En behålls alltid, och kopiorna flyttas till papperskorgen.||Finds files with exactly the same contents. One is always kept, and the copies are moved to the Recycle Bin.}}</p></div>
+    <div class="feat"><b>{{T:Spårare och kakor||Trackers and cookies}}</b><p>{{T:Ta bort kakor från kända annons- och spårningsföretag och förbli inloggad – eller rensa alla kakor.||Delete cookies from known advertising and tracking companies and stay signed in – or clear all cookies.}}</p></div>
+    <div class="feat"><b>{{T:Windows egna skräpfiler||Windows' own junk files}}</b><p>{{T:Windows Temp, Update-filer, leveransoptimering, loggfiler och Windows komponentrensning (DISM).||Windows Temp, Update files, Delivery Optimization, log files and Windows component cleanup (DISM).}}</p></div>
+    <div class="feat"><b>{{T:Säkert och tydligt||Safe and clear}}</b><p>{{T:Analysera först, se detaljer och de största filerna, avbryt när du vill. Varnar om webbläsaren är igång.||Analyze first, see details and the largest files, and cancel whenever you want. Warns if the browser is running.}}</p></div>
+    <div class="feat"><b>{{T:Program och Store-appar||Programs and Store apps}}</b><p>{{T:Sök, filtrera och avinstallera – och ta bort mappar och registerposter som blev kvar.||Search, filter and uninstall – and remove folders and registry entries that were left behind.}}</p></div>
+    <div class="feat"><b>{{T:Autostart||Startup}}</b><p>{{T:Registret, autostartmapparna, schemalagda uppgifter och Store-appar. Slå av och på, och ta bort trasiga poster.||The registry, startup folders, scheduled tasks and Store apps. Turn them on and off, and remove broken entries.}}</p></div>
+    <div class="feat"><b>{{T:Export och historik||Export and history}}</b><p>{{T:Spara programlistan som CSV eller PDF och se hur mycket som har frigjorts över tid.||Save the program list as CSV or PDF and see how much has been freed over time.}}</p></div>
   </div>
 
-  <section class="card">
+{{T:  <section class="card">
     <h2>Tidigare versioner</h2>
-    {{HISTORY}}
+    %%HISTORY%%
   </section>
 
-  <footer>© {{YEAR}} Rolf Torgersen · <a href="https://rolfit.se/">rolfit.se</a></footer>
+||}}  <footer>© {{YEAR}} Rolf Torgersen · <a href="https://rolfit.se/">rolfit.se</a></footer>
 </div>
 </body>
 </html>

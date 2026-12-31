@@ -12,8 +12,8 @@ public static class AdminActions
         {
             Log.Info("Omstart som administratör avbröts.");
             Dialog.Show(
-                "Omstarten avbröts",
-                "Windows fick inte behörighet att starta PcCleaner som administratör, så programmet fortsätter som vanlig användare. Klicka på knappen igen och välj Ja i Windows fråga om du vill försöka igen.",
+                L.T("Omstarten avbröts", "The restart was cancelled"),
+                L.T("Windows fick inte behörighet att starta PcCleaner som administratör, så programmet fortsätter som vanlig användare. Klicka på knappen igen och välj Ja i Windows fråga om du vill försöka igen.", "Windows was not given permission to start PcCleaner as administrator, so the program continues as a standard user. Click the button again and choose Yes in the Windows prompt if you want to try again."),
                 DialogKind.Info);
         }
     }

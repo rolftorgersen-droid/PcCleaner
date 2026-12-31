@@ -9,7 +9,7 @@ namespace PcCleaner.Core.Programs;
 /// <summary>Sparar programlistan som CSV (för Excel) eller PDF.</summary>
 public static class ProgramExporter
 {
-    private static readonly string[] Headers = ["Namn", "Utgivare", "Version", "Typ", "Installerat", "Storlek"];
+    private static readonly string[] Headers = [L.T("Namn", "Name"), L.T("Utgivare", "Publisher"), "Version", L.T("Typ", "Type"), L.T("Installerat", "Installed"), L.T("Storlek", "Size")];
 
     /// <summary>Semikolon som avgränsare och UTF-8 med BOM, så att svenska Excel öppnar filen rätt.</summary>
     public static void SaveCsv(IEnumerable<InstalledProgram> programs, string path)
@@ -29,7 +29,7 @@ public static class ProgramExporter
         QuestPDF.Settings.License = LicenseType.Community;
 
         long total = programs.Sum(p => p.SizeBytes ?? 0);
-        string subtitle = $"{Environment.MachineName} · {DateTime.Now:yyyy-MM-dd HH:mm} · {programs.Count} program · cirka {ByteSize.Format(total)}";
+        string subtitle = L.T($"{Environment.MachineName} · {DateTime.Now:yyyy-MM-dd HH:mm} · {programs.Count} program · cirka {ByteSize.Format(total)}", $"{Environment.MachineName} · {DateTime.Now:yyyy-MM-dd HH:mm} · {programs.Count} programs · about {ByteSize.Format(total)}");
 
         Document.Create(container =>
         {
@@ -41,7 +41,7 @@ public static class ProgramExporter
 
                 page.Header().Column(column =>
                 {
-                    column.Item().Text("Installerade program").FontSize(18).SemiBold();
+                    column.Item().Text(L.T("Installerade program", "Installed programs")).FontSize(18).SemiBold();
                     column.Item().Text(subtitle).FontColor(Colors.Grey.Darken1);
                 });
 
@@ -76,9 +76,9 @@ public static class ProgramExporter
 
                 page.Footer().AlignCenter().Text(text =>
                 {
-                    text.Span("PcCleaner · sida ");
+                    text.Span(L.T("PcCleaner · sida ", "PcCleaner · page "));
                     text.CurrentPageNumber();
-                    text.Span(" av ");
+                    text.Span(L.T(" av ", " of "));
                     text.TotalPages();
                 });
             });

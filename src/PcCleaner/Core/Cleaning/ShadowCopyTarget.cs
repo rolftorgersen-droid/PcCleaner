@@ -12,14 +12,14 @@ public sealed partial class ShadowCopyTarget : CleanTarget
 {
     public ShadowCopyTarget()
         : base(
-            "Gamla återställningspunkter",
-            "Äldre återställningspunkter på systemenheten. Den senaste behålls alltid. Storleken är uppskattad.",
+            ("Gamla återställningspunkter", "Old restore points"),
+            L.T("Äldre återställningspunkter på systemenheten. Den senaste behålls alltid. Storleken är uppskattad.", "Older restore points on the system drive. The latest one is always kept. The size is an estimate."),
             requiresAdmin: true,
             selectedByDefault: false)
     {
     }
 
-    public override IReadOnlyList<string> Locations => [$"Återställningspunkter på {SystemDrive.Letter}"];
+    public override IReadOnlyList<string> Locations => [L.T($"Återställningspunkter på {SystemDrive.Letter}", $"Restore points on {SystemDrive.Letter}")];
 
     public override ScanResult Scan(CancellationToken ct)
     {

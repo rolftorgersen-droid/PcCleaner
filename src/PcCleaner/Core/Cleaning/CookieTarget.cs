@@ -19,10 +19,10 @@ public sealed class CookieTarget : CleanTarget
 
     internal CookieTarget(bool trackersOnly, IReadOnlyList<CookieStore> stores)
         : base(
-            trackersOnly ? "Spårare" : "Alla kakor",
+            trackersOnly ? ("Spårare", "Trackers") : ("Alla kakor", "All cookies"),
             trackersOnly
-                ? "Kakor från kända annons- och spårningsföretag i Chrome, Edge, Brave och Firefox. Du förblir inloggad på dina vanliga sidor. Webbläsaren måste vara stängd."
-                : "Alla kakor i Chrome, Edge, Brave och Firefox. Obs! Du loggas ut från nästan alla webbplatser. Webbläsaren måste vara stängd.",
+                ? L.T("Kakor från kända annons- och spårningsföretag i Chrome, Edge, Brave och Firefox. Du förblir inloggad på dina vanliga sidor. Webbläsaren måste vara stängd.", "Cookies from known advertising and tracking companies in Chrome, Edge, Brave and Firefox. You stay signed in to your usual sites. The browser must be closed.")
+                : L.T("Alla kakor i Chrome, Edge, Brave och Firefox. Obs! Du loggas ut från nästan alla webbplatser. Webbläsaren måste vara stängd.", "All cookies in Chrome, Edge, Brave and Firefox. Note! You will be signed out of almost all websites. The browser must be closed."),
             requiresAdmin: false,
             selectedByDefault: false,
             processNames: stores.Select(s => s.ProcessName).Distinct().ToList())
@@ -40,7 +40,7 @@ public sealed class CookieTarget : CleanTarget
 
     public override IReadOnlyList<string> Locations => _stores.Select(s => s.File).ToList();
 
-    public override string CountText(int count) => count == 1 ? "1 kaka" : $"{count:N0} kakor";
+    public override string CountText(int count) => count == 1 ? L.T("1 kaka", "1 cookie") : L.T($"{count:N0} kakor", $"{count:N0} cookies");
 
     public override ScanResult Scan(CancellationToken ct)
     {
@@ -56,7 +56,7 @@ public sealed class CookieTarget : CleanTarget
             catch (IOException ex)
             {
                 Log.Warning($"Kakorna i {store.Browser} kunde inte läsas: {ex.Message}");
-                notes.Add($"{store.Browser} kunde inte läsas");
+                notes.Add(L.T($"{store.Browser} kunde inte läsas", $"{store.Browser} could not be read"));
             }
         }
 
@@ -84,7 +84,7 @@ public sealed class CookieTarget : CleanTarget
             {
                 failed++;
                 Log.Warning($"Kakorna i {store.Browser} kunde inte rensas: {ex.Message}");
-                notes.Add($"{store.Browser} kunde inte rensas");
+                notes.Add(L.T($"{store.Browser} kunde inte rensas", $"{store.Browser} could not be cleaned"));
             }
         }
 
@@ -125,7 +125,7 @@ public sealed class CookieTarget : CleanTarget
         var running = RunningProcesses().ToHashSet(StringComparer.OrdinalIgnoreCase);
         var notes = _stores
             .Where(s => running.Contains(s.ProcessName))
-            .Select(s => $"{s.Browser} är igång")
+            .Select(s => L.T($"{s.Browser} är igång", $"{s.Browser} is running"))
             .Distinct()
             .ToList();
         return (_stores.Where(s => !running.Contains(s.ProcessName)).ToList(), notes);

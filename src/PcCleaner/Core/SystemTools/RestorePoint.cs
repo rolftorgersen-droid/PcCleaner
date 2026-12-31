@@ -18,7 +18,7 @@ public static class RestorePoint
     {
         if (!AdminHelper.IsRunningAsAdmin)
         {
-            return new RestorePointResult(false, "Ingen återställningspunkt skapades – det kräver att PcCleaner körs som administratör.");
+            return new RestorePointResult(false, L.T("Ingen återställningspunkt skapades – det kräver att PcCleaner körs som administratör.", "No restore point was created – PcCleaner must be run as administrator for that."));
         }
 
         try
@@ -36,22 +36,22 @@ public static class RestorePoint
             if (code != 0)
             {
                 Log.Warning($"Återställningspunkt kunde inte skapas, kod {code}.");
-                return new RestorePointResult(false, "Ingen återställningspunkt skapades. Systemskydd är troligen avstängt för enheten (Kontrollpanelen → System → Systemskydd).");
+                return new RestorePointResult(false, L.T("Ingen återställningspunkt skapades. Systemskydd är troligen avstängt för enheten (Kontrollpanelen → System → Systemskydd).", "No restore point was created. System Protection is probably turned off for the drive (Control Panel → System → System Protection)."));
             }
 
             // Windows skapar högst en punkt per dygn och svarar ändå "klart"; kontrollera att den finns.
             if (LatestCreated() is { } latest && latest >= before)
             {
                 Log.Info($"Återställningspunkt skapad: {description}");
-                return new RestorePointResult(true, $"Återställningspunkt skapad {latest:HH:mm}.");
+                return new RestorePointResult(true, L.T($"Återställningspunkt skapad {latest:HH:mm}.", $"Restore point created {latest:HH:mm}."));
             }
 
-            return new RestorePointResult(false, "Windows skapade ingen ny återställningspunkt eftersom en redan skapats det senaste dygnet. Den går att använda om något behöver backas.");
+            return new RestorePointResult(false, L.T("Windows skapade ingen ny återställningspunkt eftersom en redan skapats det senaste dygnet. Den går att använda om något behöver backas.", "Windows did not create a new restore point because one was already created in the last 24 hours. It can be used if something needs to be undone."));
         }
         catch (Exception ex)
         {
             Log.Warning($"Återställningspunkt kunde inte skapas: {ex.Message}");
-            return new RestorePointResult(false, $"Ingen återställningspunkt skapades ({ex.Message}).");
+            return new RestorePointResult(false, L.T($"Ingen återställningspunkt skapades ({ex.Message}).", $"No restore point was created ({ex.Message})."));
         }
     }
 

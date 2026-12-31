@@ -17,8 +17,8 @@ public sealed class PreviousWindowsTarget : CleanTarget
 
     public PreviousWindowsTarget()
         : base(
-            "Tidigare Windows-installation (Windows.old)",
-            "Sparas efter en större Windows-uppgradering, ofta 10–30 GB. Efter rensningen går det inte att gå tillbaka till den tidigare Windows-versionen. Windows Diskrensning visar ett eget fönster under tiden.",
+            ("Tidigare Windows-installation (Windows.old)", "Previous Windows installation (Windows.old)"),
+            L.T("Sparas efter en större Windows-uppgradering, ofta 10–30 GB. Efter rensningen går det inte att gå tillbaka till den tidigare Windows-versionen. Windows Diskrensning visar ett eget fönster under tiden.", "Kept after a major Windows upgrade, often 10–30 GB. After cleaning, you cannot go back to the previous Windows version. Windows Disk Cleanup shows its own window while it works."),
             requiresAdmin: true,
             selectedByDefault: false)
     {

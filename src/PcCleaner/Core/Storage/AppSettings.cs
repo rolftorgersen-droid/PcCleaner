@@ -12,6 +12,9 @@ public sealed class AppSettings
 
     public static AppSettings Current { get; } = Load();
 
+    /// <summary>Språk: "sv", "en" eller tomt = samma som Windows (se L.cs).</summary>
+    public string Language { get; set; } = "";
+
     /// <summary>Leta efter nya versioner vid start och var tolfte timme.</summary>
     public bool CheckForUpdates { get; set; } = true;
 

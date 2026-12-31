@@ -87,7 +87,7 @@ public static class AutoClean
                 var (delCode, delOut) = Schtasks($"/Delete /TN \"{TaskName}\" /F");
                 if (delCode != 0)
                 {
-                    throw new InvalidOperationException("Uppgiften kunde inte tas bort ur Schemaläggaren: " + delOut.Trim());
+                    throw new InvalidOperationException(L.T("Uppgiften kunde inte tas bort ur Schemaläggaren: ", "The task could not be removed from Task Scheduler: ") + delOut.Trim());
                 }
             }
 
@@ -95,7 +95,7 @@ public static class AutoClean
             return;
         }
 
-        string exe = Environment.ProcessPath ?? throw new InvalidOperationException("Hittar inte PcCleaner.exe.");
+        string exe = Environment.ProcessPath ?? throw new InvalidOperationException(L.T("Hittar inte PcCleaner.exe.", "Cannot find PcCleaner.exe."));
         string xmlFile = Path.Combine(Path.GetTempPath(), "pccleaner-veckorensning.xml");
         File.WriteAllText(xmlFile, TaskXml(exe), System.Text.Encoding.Unicode);
         try
@@ -103,7 +103,7 @@ public static class AutoClean
             var (code, output) = Schtasks($"/Create /TN \"{TaskName}\" /XML \"{xmlFile}\" /F");
             if (code != 0)
             {
-                throw new InvalidOperationException("Schemaläggaren godtog inte uppgiften: " + output.Trim());
+                throw new InvalidOperationException(L.T("Schemaläggaren godtog inte uppgiften: ", "Task Scheduler did not accept the task: ") + output.Trim());
             }
         }
         finally
@@ -126,7 +126,7 @@ public static class AutoClean
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Rensar tillfälliga filer och cache en gång i veckan (samma som Snabbrensa i PcCleaner). Stängs av under Inställningar i PcCleaner.</Description>
+    <Description>{SecurityElement.Escape(L.T("Rensar tillfälliga filer och cache en gång i veckan (samma som Snabbrensa i PcCleaner). Stängs av under Inställningar i PcCleaner.", "Cleans temporary files and cache once a week (the same as Quick clean in PcCleaner). Turned off under Settings in PcCleaner."))}</Description>
   </RegistrationInfo>
   <Triggers>
     <CalendarTrigger>

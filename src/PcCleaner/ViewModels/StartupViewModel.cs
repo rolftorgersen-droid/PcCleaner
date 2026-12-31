@@ -22,7 +22,7 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
         RefreshCommand = new AsyncRelayCommand(LoadAsync, () => !IsBusy);
         OpenLocationCommand = new RelayCommand(OpenLocation, () => SelectedItem?.Entry.FilePath is not null && SelectedItem?.IsBroken == false);
         RemoveCommand = new RelayCommand(Remove, () => !IsBusy && SelectedItem?.Entry.CanRemove == true);
-        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Title));
+        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Pages.Startup));
         SearchWebCommand = new RelayCommand(SearchWeb, () => SelectedItem is not null);
     }
 
@@ -37,11 +37,11 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
         }
 
         string file = item.Entry.FilePath is { } f ? " " + Path.GetFileName(f) : "";
-        string query = Uri.EscapeDataString($"{item.Name}{file} autostart vad är det");
+        string query = Uri.EscapeDataString(L.T($"{item.Name}{file} autostart vad är det", $"{item.Name}{file} startup what is it"));
         Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={query}") { UseShellExecute = true });
     }
 
-    public string Title => "Autostart";
+    public string Title => L.T("Autostart", "Startup");
 
     public ObservableCollection<StartupItemViewModel> Items { get; } = [];
 
@@ -125,10 +125,10 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
     {
         int enabled = Items.Count(i => i.IsEnabled);
         int broken = Items.Count(i => i.IsBroken);
-        string brokenText = broken > 0 ? $" · {broken} trasiga (programmet finns inte)" : "";
+        string brokenText = broken > 0 ? L.T($" · {broken} trasiga (programmet finns inte)", $" · {broken} broken (the program does not exist)") : "";
         int canDisable = Items.Count(i => i.IsEnabled && !i.IsBroken && i.Advice == StartupAdvice.CanDisable);
-        string adviceText = canDisable > 0 ? $" · {canDisable} påslagna kan stängas av utan att något slutar fungera" : "";
-        SummaryText = $"{Items.Count} program i autostart · {enabled} aktiverade · {Items.Count - enabled} inaktiverade{brokenText}{adviceText}";
+        string adviceText = canDisable > 0 ? L.T($" · {canDisable} påslagna kan stängas av utan att något slutar fungera", $" · {canDisable} that are on can be turned off without anything stopping working") : "";
+        SummaryText = L.T($"{Items.Count} program i autostart · {enabled} aktiverade · {Items.Count - enabled} inaktiverade{brokenText}{adviceText}", $"{Items.Count} startup programs · {enabled} on · {Items.Count - enabled} off{brokenText}{adviceText}");
     }
 
     private void Remove()
@@ -139,9 +139,9 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
         }
 
         if (!Dialog.Confirm(
-                $"Ta bort {item.Name}?",
-                $"Programmet som posten startar finns inte längre:\n{item.Command}\n\nPosten tas bort från {item.LocationText.ToLowerInvariant()}.",
-                "Ta bort",
+                L.T($"Ta bort {item.Name}?", $"Remove {item.Name}?"),
+                L.T($"Programmet som posten startar finns inte längre:\n{item.Command}\n\nPosten tas bort från {item.LocationText.ToLowerInvariant()}.", $"The program that this entry starts no longer exists:\n{item.Command}\n\nThe entry is removed from: {item.LocationText.ToLowerInvariant()}."),
+                L.T("Ta bort", "Remove"),
                 DialogKind.Warning))
         {
             return;
@@ -156,7 +156,7 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
         {
-            Dialog.Show("Behörighet saknas", "Posten kan bara tas bort när PcCleaner körs som administratör.", DialogKind.Warning);
+            Dialog.Show(L.T("Behörighet saknas", "Permission required"), L.T("Posten kan bara tas bort när PcCleaner körs som administratör.", "The entry can only be removed when PcCleaner is run as administrator."), DialogKind.Warning);
         }
     }
 
@@ -165,7 +165,7 @@ public sealed class StartupViewModel : ObservableObject, ILoadOnDemand
         string? file = SelectedItem?.Entry.FilePath;
         if (file is null || !File.Exists(file))
         {
-            Dialog.Show("Filen hittades inte", "Programfilen finns inte längre på datorn.");
+            Dialog.Show(L.T("Filen hittades inte", "The file was not found"), L.T("Programfilen finns inte längre på datorn.", "The program file no longer exists on this computer."));
             return;
         }
 

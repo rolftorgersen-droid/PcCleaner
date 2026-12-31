@@ -13,7 +13,7 @@ public enum LeftoverKind
 /// <summary>Något som ett avinstallerat program har lämnat kvar.</summary>
 public sealed record Leftover(LeftoverKind Kind, string Path, long SizeBytes, RegistryHive Hive = RegistryHive.CurrentUser)
 {
-    public string KindText => Kind == LeftoverKind.Folder ? "Mapp" : "Registret";
+    public string KindText => Kind == LeftoverKind.Folder ? L.T("Mapp", "Folder") : L.T("Registret", "Registry");
 
     public string DisplayPath => Kind == LeftoverKind.Folder
         ? Path

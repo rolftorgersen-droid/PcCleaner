@@ -26,7 +26,7 @@ public sealed class DuplicateGroupViewModel : ObservableObject
     public ObservableCollection<DuplicateFileViewModel> Files { get; }
 
     public string Title =>
-        $"{Files.Count} likadana filer · {ByteSize.Format(FileSize)} per fil · {ByteSize.Format(FileSize * (Files.Count - 1))} kan frigöras";
+        L.T($"{Files.Count} likadana filer · {ByteSize.Format(FileSize)} per fil · {ByteSize.Format(FileSize * (Files.Count - 1))} kan frigöras", $"{Files.Count} identical files · {ByteSize.Format(FileSize)} per file · {ByteSize.Format(FileSize * (Files.Count - 1))} can be freed");
 
     /// <summary>Minst en fil i gruppen måste alltid vara omarkerad.</summary>
     public bool CanCheckMore => Files.Count(f => !f.IsChecked) > 1;
@@ -115,8 +115,8 @@ public sealed class DuplicateFileViewModel : ObservableObject
     public bool CanCheck => _isChecked || _group.CanCheckMore;
 
     public string CheckToolTip => CanCheck
-        ? "Markera för att flytta filen till papperskorgen"
-        : "Minst en av filerna behålls alltid";
+        ? L.T("Markera för att flytta filen till papperskorgen", "Select to move the file to the Recycle Bin")
+        : L.T("Minst en av filerna behålls alltid", "At least one of the files is always kept");
 
     internal void SetChecked(bool value) => _isChecked = value;
 

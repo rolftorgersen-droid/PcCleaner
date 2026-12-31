@@ -13,7 +13,7 @@ public static class AppInfo
     public const string RepoUrl = "https://github.com/rolftorgersen-droid/PcCleaner";
 
     /// <summary>Nedladdningssidan på rolfit.se.</summary>
-    public const string DownloadPage = "https://rolfit.se/program/pccleaner/";
+    public static string DownloadPage => L.T("https://rolfit.se/program/pccleaner/", "https://rolfit.se/program/pccleaner/en.html");
 
     /// <summary>%LocalAppData%\PcCleaner – inställningar, historik och logg.</summary>
     public static string DataFolder
@@ -33,7 +33,9 @@ public static class AppInfo
         Asm.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? "";
 
     public static string Description =>
-        Asm.GetCustomAttribute<AssemblyDescriptionAttribute>()?.Description ?? "";
+        L.T(
+            Asm.GetCustomAttribute<AssemblyDescriptionAttribute>()?.Description ?? "",
+            "Cleans your computer: removes junk files and cache, uninstalls programs and their leftovers, and controls what starts automatically.");
 
     public static DateTime BuildDate { get; } = ReadBuildDate();
 

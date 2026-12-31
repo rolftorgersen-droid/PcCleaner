@@ -1,6 +1,7 @@
 <UserControl x:Class="PcCleaner.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PcCleaner"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:PcCleaner.ViewModels"
@@ -9,19 +10,32 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Text="Inställningar" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Uppdateringar, rensning och programmets egna filer."
+            <TextBlock Text="{l:T 'Inställningar', 'Settings'}" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{l:T 'Språk, uppdateringar, rensning och programmets egna filer.', 'Language, updates, cleaning and the program\'s own files.'}"
                        Style="{StaticResource SubtleText}" Margin="0,4,0,20" />
 
-            <!-- Uppdateringar -->
-            <TextBlock Text="Uppdateringar" Style="{StaticResource SectionTitle}" />
+            <!-- Språk: rubriken visas på båda språken, så att den går att hitta oavsett vilket som är valt -->
+            <TextBlock Text="Språk / Language" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Card}" Padding="18,14">
                 <StackPanel>
-                    <CheckBox Content="Sök efter nya versioner automatiskt (vid start och var tolfte timme)"
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Svenska" GroupName="Language" IsChecked="{Binding IsSwedish}" />
+                        <RadioButton Content="English" GroupName="Language" IsChecked="{Binding IsEnglish}" Margin="24,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="{l:T 'PcCleaner startar om när du byter språk.', 'PcCleaner restarts when you change the language.'}"
+                               Style="{StaticResource SubtleText}" FontSize="13" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Uppdateringar -->
+            <TextBlock Text="{l:T 'Uppdateringar', 'Updates'}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource Card}" Padding="18,14">
+                <StackPanel>
+                    <CheckBox Content="{l:T 'Sök efter nya versioner automatiskt (vid start och var tolfte timme)', 'Check for new versions automatically (at startup and every twelve hours)'}"
                               IsChecked="{Binding CheckForUpdates}" />
                     <DockPanel Margin="0,14,0,0">
                         <Button DockPanel.Dock="Right"
-                                Content="Sök nu"
+                                Content="{l:T 'Sök nu', 'Check now'}"
                                 Command="{Binding Update.CheckNowCommand}"
                                 Style="{StaticResource SecondaryButton}" />
                         <TextBlock Text="{Binding Update.StatusText}"
@@ -33,23 +47,23 @@
             </Border>
 
             <!-- Rensning -->
-            <TextBlock Text="Rensning och program" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{l:T 'Rensning och program', 'Cleaning and programs'}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Card}" Padding="18,14">
                 <StackPanel>
-                    <CheckBox Content="Rensa automatiskt en gång i veckan"
+                    <CheckBox Content="{l:T 'Rensa automatiskt en gång i veckan', 'Clean automatically once a week'}"
                               IsChecked="{Binding AutoCleanWeekly}" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding AutoCleanText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="26,3,0,14" />
-                    <CheckBox Content="Varna om webbläsaren eller programmet är igång innan dess cache rensas"
+                    <CheckBox Content="{l:T 'Varna om webbläsaren eller programmet är igång innan dess cache rensas', 'Warn if the browser or program is running before its cache is cleaned'}"
                               IsChecked="{Binding WarnWhenProgramsRunning}" />
-                    <CheckBox Content="Skapa en återställningspunkt före systemrensning och avinstallation (när PcCleaner körs som administratör)"
+                    <CheckBox Content="{l:T 'Skapa en återställningspunkt före systemrensning och avinstallation (när PcCleaner körs som administratör)', 'Create a restore point before system cleaning and uninstalling (when PcCleaner is run as administrator)'}"
                               IsChecked="{Binding CreateRestorePoint}"
                               Margin="0,10,0,0" />
-                    <CheckBox Content="Leta efter rester (mappar och registerposter) efter en avinstallation"
+                    <CheckBox Content="{l:T 'Leta efter rester (mappar och registerposter) efter en avinstallation', 'Look for leftovers (folders and registry entries) after uninstalling'}"
                               IsChecked="{Binding ScanForLeftovers}"
                               Margin="0,10,0,0" />
                     <DockPanel Margin="0,14,0,0">
                         <Button DockPanel.Dock="Right"
-                                Content="Nollställ historik"
+                                Content="{l:T 'Nollställ historik', 'Reset history'}"
                                 Command="{Binding ClearHistoryCommand}"
                                 Style="{StaticResource SecondaryButton}" />
                         <TextBlock Text="{Binding HistoryText}"
@@ -61,16 +75,16 @@
             </Border>
 
             <!-- Filer -->
-            <TextBlock Text="Programmets filer" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{l:T 'Programmets filer', 'Program files'}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Card}" Padding="18,14">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SubtleText}"
-                               Text="Inställningar, historik och logg sparas i %LocalAppData%\PcCleaner. Loggen hjälper till att felsöka om något går fel och sparas i två veckor." />
+                               Text="{l:T 'Inställningar, historik och logg sparas i %LocalAppData%\\PcCleaner. Loggen hjälper till att felsöka om något går fel och sparas i två veckor.', 'Settings, history and log are saved in %LocalAppData%\\PcCleaner. The log helps with troubleshooting if something goes wrong and is kept for two weeks. It is written in Swedish.'}" />
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Content="Öppna loggmappen"
+                        <Button Content="{l:T 'Öppna loggmappen', 'Open log folder'}"
                                 Command="{Binding OpenLogFolderCommand}"
                                 Style="{StaticResource SecondaryButton}" />
-                        <Button Content="Öppna datamappen"
+                        <Button Content="{l:T 'Öppna datamappen', 'Open data folder'}"
                                 Command="{Binding OpenDataFolderCommand}"
                                 Style="{StaticResource SecondaryButton}"
                                 Margin="8,0,0,0" />

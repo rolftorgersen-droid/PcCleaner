@@ -62,7 +62,7 @@ public static partial class DuplicateFinder
             if (report.ElapsedMilliseconds > 200)
             {
                 report.Restart();
-                progress?.Report(new DuplicateProgress($"Letar filer… {count:N0} hittills", 0));
+                progress?.Report(new DuplicateProgress(L.T($"Letar filer… {count:N0} hittills", $"Looking for files… {count:N0} so far"), 0));
             }
         }
 
@@ -93,7 +93,7 @@ public static partial class DuplicateFinder
             {
                 report.Restart();
                 progress?.Report(new DuplicateProgress(
-                    $"Jämför innehållet… {groups.Count:N0} grupper med kopior hittills", 100.0 * doneBytes / totalBytes));
+                    L.T($"Jämför innehållet… {groups.Count:N0} grupper med kopior hittills", $"Comparing contents… {groups.Count:N0} groups with copies so far"), 100.0 * doneBytes / totalBytes));
             }
         }
 
@@ -111,7 +111,7 @@ public static partial class DuplicateFinder
         {
             if (string.Equals(Path.GetFullPath(copy), Path.GetFullPath(keep), StringComparison.OrdinalIgnoreCase))
             {
-                return new RemoveResult(copy, 0, "Det är samma fil som den som ska behållas.");
+                return new RemoveResult(copy, 0, L.T("Det är samma fil som den som ska behållas.", "This is the same file as the one to be kept."));
             }
 
             if (whyProtected(copy) is { } reason)
@@ -121,7 +121,7 @@ public static partial class DuplicateFinder
 
             if (!File.Exists(copy) || !File.Exists(keep))
             {
-                return new RemoveResult(copy, 0, "Filen eller originalet finns inte kvar.");
+                return new RemoveResult(copy, 0, L.T("Filen eller originalet finns inte kvar.", "The file or the original no longer exists."));
             }
 
             if (OperatingSystem.IsWindows())
@@ -130,23 +130,23 @@ public static partial class DuplicateFinder
                 var b = FileIdentity.Get(keep);
                 if (a is null || b is null || a == b)
                 {
-                    return new RemoveResult(copy, 0, "Det gick inte att bekräfta att det är två olika filer.");
+                    return new RemoveResult(copy, 0, L.T("Det gick inte att bekräfta att det är två olika filer.", "Could not confirm that these are two different files."));
                 }
             }
 
             if (!SameContent(copy, keep))
             {
-                return new RemoveResult(copy, 0, "Filen har ändrats sedan sökningen.");
+                return new RemoveResult(copy, 0, L.T("Filen har ändrats sedan sökningen.", "The file has changed since the search."));
             }
 
             long bytes = new FileInfo(copy).Length;
             return recycle(copy)
                 ? new RemoveResult(copy, bytes, null)
-                : new RemoveResult(copy, 0, "Filen används eller kunde inte flyttas.");
+                : new RemoveResult(copy, 0, L.T("Filen används eller kunde inte flyttas.", "The file is in use or could not be moved."));
         }
         catch (Exception ex) when (FileSystemSafety.IsExpected(ex))
         {
-            return new RemoveResult(copy, 0, "Filen används eller kunde inte läsas.");
+            return new RemoveResult(copy, 0, L.T("Filen används eller kunde inte läsas.", "The file is in use or could not be read."));
         }
     }
 

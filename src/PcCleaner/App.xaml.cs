@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
 using PcCleaner.Core;
@@ -9,6 +10,13 @@ public partial class App : Application
 {
     public App()
     {
+        // På engelska visas tal med engelska regler (t.ex. 1.5 GB). På svenska gäller datorns egna inställningar som förut.
+        if (L.IsEnglish)
+        {
+            CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = L.Culture;
+            CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = L.Culture;
+        }
+
         // Titelraden i temats gröna färger (alla fönster).
         ThemedTitleBar.AnvandForAllaFonster("AccentSoftBrush", "TextBrush", "AccentBrush", morkt: false);
         Log.Info($"PcCleaner {AppInfo.Version} startar ({(AdminHelper.IsRunningAsAdmin ? "administratör" : "vanlig användare")}, {Environment.OSVersion.VersionString}).");
@@ -54,6 +62,6 @@ public partial class App : Application
     {
         e.Handled = true;
         Log.Error("Fel i gränssnittet", e.Exception);
-        Dialog.Show("Något gick fel", $"{e.Exception.Message}\n\nMer information finns i loggen (Inställningar → Öppna loggmappen).", DialogKind.Error);
+        Dialog.Show(L.T("Något gick fel", "Something went wrong"), L.T($"{e.Exception.Message}\n\nMer information finns i loggen (Inställningar → Öppna loggmappen).", $"{e.Exception.Message}\n\nMore information is in the log (Settings → Open log folder)."), DialogKind.Error);
     }
 }

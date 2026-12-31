@@ -28,10 +28,10 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
     private string _driveFreeText = "";
     private double _driveUsedPercent;
     private bool _driveLow;
-    private string _junkText = "Letar efter skräp…";
+    private string _junkText = L.T("Letar efter skräp…", "Looking for junk…");
     private long _junkBytes;
-    private string _startupText = "Läser autostart…";
-    private string _updatesText = "Letar efter programuppdateringar…";
+    private string _startupText = L.T("Läser autostart…", "Reading startup programs…");
+    private string _updatesText = L.T("Letar efter programuppdateringar…", "Checking for program updates…");
     private string _lastCleanText = "";
     private List<CleanTarget> _quickTargets = [];
     private IReadOnlyList<StartupEntry> _startup = [];
@@ -48,7 +48,7 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         GoCommand = new RelayCommand<string>(page => _navigate(page ?? ""));
     }
 
-    public string Title => "Översikt";
+    public string Title => L.T("Översikt", "Overview");
 
     public ObservableCollection<Recommendation> Recommendations { get; } = [];
 
@@ -140,12 +140,12 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
 
             (_quickTargets, _junkBytes) = await junkTask;
             JunkText = _junkBytes > 0
-                ? $"{ByteSize.Format(_junkBytes)} tillfälliga filer och cache kan rensas direkt."
-                : "Det finns inget skräp att rensa just nu.";
+                ? L.T($"{ByteSize.Format(_junkBytes)} tillfälliga filer och cache kan rensas direkt.", $"{ByteSize.Format(_junkBytes)} of temporary files and cache can be cleaned right away.")
+                : L.T("Det finns inget skräp att rensa just nu.", "There is no junk to clean right now.");
 
             _startup = await startupTask;
             int enabled = _startup.Count(s => s.IsEnabled);
-            StartupText = $"{enabled} av {_startup.Count} program startar automatiskt när du loggar in.";
+            StartupText = L.T($"{enabled} av {_startup.Count} program startar automatiskt när du loggar in.", $"{enabled} of {_startup.Count} programs start automatically when you sign in.");
 
             _recycleBinBytes = await recycleTask;
             UpdateUpdatesText();
@@ -192,17 +192,17 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         var targets = _quickTargets.Except(running).ToList();
         if (targets.Count == 0)
         {
-            Dialog.Show("Inget att rensa just nu", "Programmen vars cache kan rensas är igång. Stäng dem och försök igen, eller välj själv under Rensning.");
+            Dialog.Show(L.T("Inget att rensa just nu", "Nothing to clean right now"), L.T("Programmen vars cache kan rensas är igång. Stäng dem och försök igen, eller välj själv under Rensning.", "The programs whose cache can be cleaned are running. Close them and try again, or choose yourself under Cleanup."));
             return;
         }
 
         string skippedText = running.Count > 0
-            ? $"\n\nHoppar över {string.Join(", ", running.Select(t => t.Name))} eftersom programmet är igång."
+            ? L.T($"\n\nHoppar över {string.Join(", ", running.Select(t => t.Name))} eftersom programmet är igång.", $"\n\nSkipping {string.Join(", ", running.Select(t => t.Name))} because the program is running.")
             : "";
         if (!Dialog.Confirm(
-                "Snabbrensa?",
-                $"Tar bort tillfälliga filer och cache: {string.Join(", ", targets.Select(t => t.Name))}. Papperskorgen och dina egna filer rörs inte.{skippedText}",
-                "Rensa",
+                L.T("Snabbrensa?", "Quick clean?"),
+                L.T($"Tar bort tillfälliga filer och cache: {string.Join(", ", targets.Select(t => t.Name))}. Papperskorgen och dina egna filer rörs inte.{skippedText}", $"Deletes temporary files and cache: {string.Join(", ", targets.Select(t => t.Name))}. The Recycle Bin and your own files are not touched.{skippedText}"),
+                L.T("Rensa", "Clean"),
                 DialogKind.Question))
         {
             return;
@@ -213,7 +213,7 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         int deleted = 0;
         try
         {
-            JunkText = "Rensar…";
+            JunkText = L.T("Rensar…", "Cleaning…");
             foreach (var target in targets)
             {
                 var result = await Task.Run(() => target.Clean(null, CancellationToken.None));
@@ -232,7 +232,7 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         }
 
         Log.Info($"Snabbrensa: {ByteSize.Format(freed)}, {deleted} filer.");
-        Dialog.Show("Snabbrensningen är klar", $"{ByteSize.Format(freed)} frigjordes på datorn.", DialogKind.Success);
+        Dialog.Show(L.T("Snabbrensningen är klar", "The quick clean is done"), L.T($"{ByteSize.Format(freed)} frigjordes på datorn.", $"{ByteSize.Format(freed)} was freed on the computer."), DialogKind.Success);
         await LoadAsync();
     }
 
@@ -246,9 +246,9 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
                 return;
             }
 
-            string label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Lokal disk" : drive.VolumeLabel;
+            string label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? L.T("Lokal disk", "Local disk") : drive.VolumeLabel;
             DriveText = $"{label} ({SystemDrive.Letter})";
-            DriveFreeText = $"{ByteSize.Format(drive.AvailableFreeSpace)} ledigt av {ByteSize.Format(drive.TotalSize)}";
+            DriveFreeText = L.T($"{ByteSize.Format(drive.AvailableFreeSpace)} ledigt av {ByteSize.Format(drive.TotalSize)}", $"{ByteSize.Format(drive.AvailableFreeSpace)} free of {ByteSize.Format(drive.TotalSize)}");
             DriveUsedPercent = 100.0 * (drive.TotalSize - drive.TotalFreeSpace) / drive.TotalSize;
             DriveLow = drive.AvailableFreeSpace < LowSpaceBytes || DriveUsedPercent >= 90;
         }
@@ -274,20 +274,20 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
     {
         if (_updates.WingetMissing)
         {
-            UpdatesText = "Programuppdateringar kräver Windows Pakethanterare (winget).";
+            UpdatesText = L.T("Programuppdateringar kräver Windows Pakethanterare (winget).", "Program updates require Windows Package Manager (winget).");
         }
         else if (!_updates.IsLoaded || _updates.IsBusy)
         {
-            UpdatesText = "Letar efter programuppdateringar…";
+            UpdatesText = L.T("Letar efter programuppdateringar…", "Checking for program updates…");
         }
         else
         {
             int count = _updates.AvailableCount;
             UpdatesText = count switch
             {
-                0 => "Alla program är uppdaterade.",
-                1 => "1 program har en nyare version.",
-                _ => $"{count} program har en nyare version.",
+                0 => L.T("Alla program är uppdaterade.", "All programs are up to date."),
+                1 => L.T("1 program har en nyare version.", "1 program has a newer version."),
+                _ => L.T($"{count} program har en nyare version.", $"{count} programs have a newer version."),
             };
         }
     }
@@ -300,10 +300,10 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         {
             Recommendations.Add(new Recommendation(
                 "",
-                $"Det är ont om plats på {SystemDrive.Letter}",
-                $"{DriveFreeText}. Windows behöver ledigt utrymme för uppdateringar. Diskanalysen visar vad som tar plats.",
-                "Öppna Diskanalys",
-                () => _navigate("Diskanalys"),
+                L.T($"Det är ont om plats på {SystemDrive.Letter}", $"{SystemDrive.Letter} is low on space"),
+                L.T($"{DriveFreeText}. Windows behöver ledigt utrymme för uppdateringar. Diskanalysen visar vad som tar plats.", $"{DriveFreeText}. Windows needs free space for updates. The disk analysis shows what takes up space."),
+                L.T("Öppna Diskanalys", "Open Disk analysis"),
+                () => _navigate(Pages.DiskAnalysis),
                 isWarning: true));
         }
 
@@ -311,9 +311,9 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         {
             Recommendations.Add(new Recommendation(
                 "",
-                $"{ByteSize.Format(_junkBytes)} skräp kan rensas",
-                "Tillfälliga filer och cache som skapas igen vid behov.",
-                "Snabbrensa",
+                L.T($"{ByteSize.Format(_junkBytes)} skräp kan rensas", $"{ByteSize.Format(_junkBytes)} of junk can be cleaned"),
+                L.T("Tillfälliga filer och cache som skapas igen vid behov.", "Temporary files and cache that are created again when needed."),
+                L.T("Snabbrensa", "Quick clean"),
                 () => QuickCleanCommand.Execute(null)));
         }
 
@@ -321,10 +321,10 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         {
             Recommendations.Add(new Recommendation(
                 "",
-                $"Papperskorgen innehåller {ByteSize.Format(_recycleBinBytes)}",
-                "Töm den under Rensning om du inte behöver något därifrån.",
-                "Gå till Rensning",
-                () => _navigate("Rensning")));
+                L.T($"Papperskorgen innehåller {ByteSize.Format(_recycleBinBytes)}", $"The Recycle Bin contains {ByteSize.Format(_recycleBinBytes)}"),
+                L.T("Töm den under Rensning om du inte behöver något därifrån.", "Empty it under Cleanup if you do not need anything from it."),
+                L.T("Gå till Rensning", "Go to Cleanup"),
+                () => _navigate(Pages.Cleaning)));
         }
 
         int enabled = _startup.Count(s => s.IsEnabled);
@@ -332,10 +332,10 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         {
             Recommendations.Add(new Recommendation(
                 "",
-                $"{enabled} program startar automatiskt",
-                "Många program i autostart gör att datorn startar långsammare. Stäng av dem du inte behöver direkt – de kan alltid slås på igen.",
-                "Gå till Autostart",
-                () => _navigate("Autostart")));
+                L.T($"{enabled} program startar automatiskt", $"{enabled} programs start automatically"),
+                L.T("Många program i autostart gör att datorn startar långsammare. Stäng av dem du inte behöver direkt – de kan alltid slås på igen.", "Many startup programs make the computer start more slowly. Turn off the ones you do not need right away – they can always be turned on again."),
+                L.T("Gå till Autostart", "Go to Startup"),
+                () => _navigate(Pages.Startup)));
         }
 
         int broken = _startup.Count(s => s.IsBroken);
@@ -343,20 +343,20 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         {
             Recommendations.Add(new Recommendation(
                 "",
-                broken == 1 ? "1 trasig autostartpost" : $"{broken} trasiga autostartposter",
-                "Posterna pekar på program som inte finns längre och kan tas bort.",
-                "Gå till Autostart",
-                () => _navigate("Autostart")));
+                broken == 1 ? L.T("1 trasig autostartpost", "1 broken startup entry") : L.T($"{broken} trasiga autostartposter", $"{broken} broken startup entries"),
+                L.T("Posterna pekar på program som inte finns längre och kan tas bort.", "The entries point to programs that no longer exist and can be removed."),
+                L.T("Gå till Autostart", "Go to Startup"),
+                () => _navigate(Pages.Startup)));
         }
 
         if (_updates.IsLoaded && !_updates.IsBusy && _updates.AvailableCount > 0)
         {
             Recommendations.Add(new Recommendation(
                 "",
-                _updates.AvailableCount == 1 ? "1 program kan uppdateras" : $"{_updates.AvailableCount} program kan uppdateras",
-                "Nya versioner rättar ofta säkerhetsluckor.",
-                "Visa uppdateringar",
-                () => _navigate("Uppdateringar")));
+                _updates.AvailableCount == 1 ? L.T("1 program kan uppdateras", "1 program can be updated") : L.T($"{_updates.AvailableCount} program kan uppdateras", $"{_updates.AvailableCount} programs can be updated"),
+                L.T("Nya versioner rättar ofta säkerhetsluckor.", "New versions often fix security holes."),
+                L.T("Visa uppdateringar", "Show updates"),
+                () => _navigate(Pages.Updates)));
         }
 
         var history = CleanHistory.Records;
@@ -364,29 +364,29 @@ public sealed class OverviewViewModel : ObservableObject, ILoadOnDemand
         {
             Recommendations.Add(new Recommendation(
                 "",
-                history.Count == 0 ? "Du har inte rensat med PcCleaner ännu" : "Det är över en månad sedan du rensade",
-                "Analysera för att se hur mycket som kan rensas, även Windows egna filer.",
-                "Gå till Rensning",
-                () => _navigate("Rensning")));
+                history.Count == 0 ? L.T("Du har inte rensat med PcCleaner ännu", "You have not cleaned with PcCleaner yet") : L.T("Det är över en månad sedan du rensade", "It has been over a month since you last cleaned"),
+                L.T("Analysera för att se hur mycket som kan rensas, även Windows egna filer.", "Analyze to see how much can be cleaned, including Windows' own files."),
+                L.T("Gå till Rensning", "Go to Cleanup"),
+                () => _navigate(Pages.Cleaning)));
         }
 
         if (Directory.Exists(Path.Combine(SystemDrive.Root, "Windows.old")))
         {
             Recommendations.Add(new Recommendation(
                 "",
-                "Den förra Windows-installationen finns kvar",
-                "Windows.old tar ofta 10–30 GB. Den kan rensas under Rensning när PcCleaner körs som administratör.",
-                "Gå till Rensning",
-                () => _navigate("Rensning")));
+                L.T("Den förra Windows-installationen finns kvar", "The previous Windows installation is still there"),
+                L.T("Windows.old tar ofta 10–30 GB. Den kan rensas under Rensning när PcCleaner körs som administratör.", "Windows.old often takes up 10–30 GB. It can be removed under Cleanup when PcCleaner is run as administrator."),
+                L.T("Gå till Rensning", "Go to Cleanup"),
+                () => _navigate(Pages.Cleaning)));
         }
 
         if (Recommendations.Count == 0)
         {
             Recommendations.Add(new Recommendation(
                 "",
-                "Allt ser bra ut",
-                "Inget behöver göras just nu.",
-                "Uppdatera",
+                L.T("Allt ser bra ut", "Everything looks good"),
+                L.T("Inget behöver göras just nu.", "Nothing needs to be done right now."),
+                L.T("Uppdatera", "Refresh"),
                 () => RefreshCommand.Execute(null)));
         }
     }

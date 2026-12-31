@@ -18,19 +18,27 @@ public sealed record FileItem(string Path, long Bytes, DateTime Modified);
 public abstract class CleanTarget
 {
     protected CleanTarget(
-        string name,
+        (string Sv, string En) name,
         string description,
         bool requiresAdmin,
         bool selectedByDefault,
         IReadOnlyList<string>? processNames = null)
     {
-        Name = name;
+        Key = name.Sv;
+        Name = L.T(name.Sv, name.En);
         Description = description;
         RequiresAdmin = requiresAdmin;
         SelectedByDefault = selectedByDefault;
         ProcessNames = processNames ?? [];
     }
 
+    /// <summary>
+    /// Fast nyckel som inte ändras med språket (det svenska namnet). Används för att spara vilka kategorier som
+    /// är valda, så att ett eget val finns kvar när språket byts.
+    /// </summary>
+    public string Key { get; }
+
+    /// <summary>Namnet på det valda språket.</summary>
     public string Name { get; }
 
     public string Description { get; }
@@ -50,7 +58,7 @@ public abstract class CleanTarget
     public virtual bool RememberSelection => true;
 
     /// <summary>Antalet som text, t.ex. "3 filer".</summary>
-    public virtual string CountText(int count) => count == 1 ? "1 fil" : $"{count:N0} filer";
+    public virtual string CountText(int count) => count == 1 ? L.T("1 fil", "1 file") : L.T($"{count:N0} filer", $"{count:N0} files");
 
     /// <summary>False om kategorin inte finns på datorn, t.ex. en webbläsare som inte är installerad.</summary>
     public virtual bool IsAvailable => true;

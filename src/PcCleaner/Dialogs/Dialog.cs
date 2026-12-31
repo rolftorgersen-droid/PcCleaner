@@ -24,8 +24,8 @@ public static class Dialog
         string message,
         string confirmText,
         DialogKind kind = DialogKind.Question,
-        string cancelText = "Avbryt") =>
-        Open(new DialogWindow(title, message, kind, confirmText, cancelText)) == true;
+        string? cancelText = null) =>
+        Open(new DialogWindow(title, message, kind, confirmText, cancelText ?? L.T("Avbryt", "Cancel"))) == true;
 
     private static bool? Open(DialogWindow window)
     {

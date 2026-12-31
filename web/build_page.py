@@ -1,10 +1,14 @@
 """
 Bygger filerna till rolfit.se/program/pccleaner/ (körs av GitHub Actions):
-  index.html              nedladdningssidan
+  index.html              nedladdningssidan på svenska
+  en.html                 nedladdningssidan på engelska
   version.json            läses av PcCleaner för att hitta uppdateringar
-  pccleaner-icon.png  ikonen
+  pccleaner-icon.png         ikonen
 
   python web/build_page.py <version> <installationsfil> <utmapp>
+
+Båda sidorna byggs av web/template.html. Texter skrivs där på båda språken: {{T:svenska||engelska}}.
+Nyheterna hämtas från CHANGELOG.md (svenska) och CHANGELOG.en.md (engelska).
 """
 import datetime
 import html
@@ -60,6 +64,11 @@ def plain(md: str) -> str:
     return t.strip()
 
 
+def pick(template: str, english: bool) -> str:
+    """Väljer språk i {{T:svenska||engelska}}."""
+    return re.sub(r"\{\{T:(.*?)\|\|(.*?)\}\}", lambda m: m.group(2 if english else 1), template, flags=re.S)
+
+
 def main():
     # Windows-konsolen i bygget använder annars cp1252 och klarar inte alla tecken.
     try:
@@ -72,6 +81,10 @@ def main():
         secs = sections(f.read())
 
     current = next((s for s in secs if s[0] == version), (version, "", ""))
+    with open(os.path.join(ROOT, "CHANGELOG.en.md"), encoding="utf-8") as f:
+        english = next((s[2] for s in sections(f.read()) if s[0] == version), "")
+    if not english:
+        print(f"::warning::CHANGELOG.en.md saknar version {version} – den engelska sidan får en allmän text.")
     today = datetime.date.today().isoformat()
     filename = os.path.basename(setup)
     size_mb = os.path.getsize(setup) / 1048576 if os.path.exists(setup) else 0
@@ -82,22 +95,28 @@ def main():
     ) or "<p>Inga tidigare versioner.</p>"
 
     with open(os.path.join(HERE, "template.html"), encoding="utf-8") as f:
-        page = f.read()
-    page = (page.replace("{{VERSION}}", html.escape(version))
-                .replace("{{DATE}}", html.escape(current[1] or today))
-                .replace("{{SIZE}}", f"{size_mb:.0f} MB" if size_mb else "Installationsfil")
-                .replace("{{FILE}}", html.escape(filename))
-                .replace("{{NOTES}}", to_html(current[2]))
-                .replace("{{HISTORY}}", history)
-                .replace("{{YEAR}}", str(datetime.date.today().year)))
-    with open(os.path.join(outdir, "index.html"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(page)
+        template = f.read()
+    for name, en in (("index.html", False), ("en.html", True)):
+        notes = to_html(english) if english else "<p>Improvements and fixes.</p>"
+        page = (pick(template, en).replace("{{VERSION}}", html.escape(version))
+                    .replace("{{DATE}}", html.escape(current[1] or today))
+                    .replace("{{SIZE}}", f"{size_mb:.0f} MB" if size_mb else ("Installer" if en else "Installationsfil"))
+                    .replace("{{FILE}}", html.escape(filename))
+                    .replace("{{NOTES}}", notes if en else to_html(current[2]))
+                    .replace("%%HISTORY%%", history)
+                    .replace("{{YEAR}}", str(datetime.date.today().year)))
+        if "{{" in page or "%%" in page:
+            raise SystemExit(f"{name}: en markör i template.html blev inte utbytt.")
+        with open(os.path.join(outdir, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(page)
 
     info = {
         "version": version,
         "url": BASE + filename,
         "notes": plain(current[2]),
         "page": BASE,
+        "notes_en": plain(english),
+        "page_en": BASE + "en.html",
         "date": current[1] or today,
     }
     with open(os.path.join(outdir, "version.json"), "w", encoding="utf-8", newline="\n") as f:

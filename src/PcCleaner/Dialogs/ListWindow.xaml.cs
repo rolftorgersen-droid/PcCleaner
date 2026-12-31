@@ -45,9 +45,9 @@ public partial class ListWindow : Window
     }
 
     /// <summary>Visar en lista att läsa, med en Stäng-knapp.</summary>
-    public static void ShowList(string title, string message, IReadOnlyList<ListItem> items, string emptyText = "Inget att visa.")
+    public static void ShowList(string title, string message, IReadOnlyList<ListItem> items, string? emptyText = null)
     {
-        var window = new ListWindow(title, message, items, checkable: false, "Stäng", null, emptyText);
+        var window = new ListWindow(title, message, items, checkable: false, L.T("Stäng", "Close"), null, emptyText ?? L.T("Inget att visa.", "Nothing to show."));
         Open(window);
     }
 
@@ -55,9 +55,9 @@ public partial class ListWindow : Window
     /// Visar en lista med kryssrutor. Returnerar de valda raderna, eller en tom lista
     /// om användaren avbröt.
     /// </summary>
-    public static IReadOnlyList<ListItem> Choose(string title, string message, IReadOnlyList<ListItem> items, string primaryText, string secondaryText = "Avbryt")
+    public static IReadOnlyList<ListItem> Choose(string title, string message, IReadOnlyList<ListItem> items, string primaryText, string? secondaryText = null)
     {
-        var window = new ListWindow(title, message, items, checkable: true, primaryText, secondaryText, "Inget att visa.");
+        var window = new ListWindow(title, message, items, checkable: true, primaryText, secondaryText ?? L.T("Avbryt", "Cancel"), L.T("Inget att visa.", "Nothing to show."));
         return Open(window) == true ? items.Where(i => i.IsChecked).ToList() : [];
     }
 

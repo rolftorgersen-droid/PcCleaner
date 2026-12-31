@@ -104,34 +104,34 @@ public sealed class UpdateViewModel : ObservableObject
         }
 
         IsChecking = true;
-        StatusText = "Söker efter uppdateringar…";
+        StatusText = L.T("Söker efter uppdateringar…", "Checking for updates…");
         try
         {
             var info = await Updater.CheckAsync();
             if (info is null)
             {
-                StatusText = $"Du har den senaste versionen ({AppInfo.Version}). Kontrollerat {DateTime.Now:HH:mm}.";
+                StatusText = L.T($"Du har den senaste versionen ({AppInfo.Version}). Kontrollerat {DateTime.Now:HH:mm}.", $"You have the latest version ({AppInfo.Version}). Checked {DateTime.Now:HH:mm}.");
                 return;
             }
 
-            StatusText = $"Version {info.Version} finns att installera.";
+            StatusText = L.T($"Version {info.Version} finns att installera.", $"Version {info.Version} is available to install.");
             if (!manual && info.Version == AppSettings.Current.SkippedVersion)
             {
                 return;
             }
 
             _info = info;
-            Heading = $"PcCleaner {info.Version} finns";
-            Text = FirstLine(info.Notes) ?? "En ny version med förbättringar kan installeras.";
+            Heading = L.T($"PcCleaner {info.Version} finns", $"PcCleaner {info.Version} is available");
+            Text = FirstLine(info.Notes) ?? L.T("En ny version med förbättringar kan installeras.", "A new version with improvements can be installed.");
             IsVisible = true;
             Log.Info($"Ny version hittad: {info.Version}");
         }
         catch (Exception ex)
         {
-            StatusText = "Det gick inte att söka efter uppdateringar. Kontrollera internetanslutningen.";
+            StatusText = L.T("Det gick inte att söka efter uppdateringar. Kontrollera internetanslutningen.", "Could not check for updates. Check your internet connection.");
             if (manual)
             {
-                Dialog.Show("Ingen kontakt", $"Det gick inte att söka efter uppdateringar just nu.\n\n{ex.Message}", DialogKind.Warning);
+                Dialog.Show(L.T("Ingen kontakt", "No connection"), L.T($"Det gick inte att söka efter uppdateringar just nu.\n\n{ex.Message}", $"Could not check for updates right now.\n\n{ex.Message}"), DialogKind.Warning);
             }
         }
         finally
@@ -158,20 +158,20 @@ public sealed class UpdateViewModel : ObservableObject
             });
 
             string file = await Updater.DownloadAsync(info, progress, _download.Token);
-            Text = "Installerar … PcCleaner startar om när det är klart.";
+            Text = L.T("Installerar … PcCleaner startar om när det är klart.", "Installing … PcCleaner restarts when it is done.");
             Updater.InstallAndExit(file);
         }
         catch (OperationCanceledException)
         {
-            Text = "Nedladdningen avbröts.";
+            Text = L.T("Nedladdningen avbröts.", "The download was cancelled.");
         }
         catch (Exception ex)
         {
             Log.Error("Uppdateringen misslyckades", ex);
-            Text = "Uppdateringen misslyckades.";
+            Text = L.T("Uppdateringen misslyckades.", "The update failed.");
             Dialog.Show(
-                "Uppdateringen misslyckades",
-                $"{ex.Message}\n\nDu kan också ladda ner den nya versionen från {AppInfo.DownloadPage}",
+                L.T("Uppdateringen misslyckades", "The update failed"),
+                L.T($"{ex.Message}\n\nDu kan också ladda ner den nya versionen från {AppInfo.DownloadPage}", $"{ex.Message}\n\nYou can also download the new version from {AppInfo.DownloadPage}"),
                 DialogKind.Error);
         }
         finally
@@ -188,8 +188,8 @@ public sealed class UpdateViewModel : ObservableObject
             return;
         }
 
-        string notes = string.IsNullOrWhiteSpace(info.Notes) ? "Förbättringar och rättningar." : info.Notes.Trim();
-        if (Dialog.Confirm($"Nyheter i version {info.Version}", notes, "Öppna webbsidan", DialogKind.Info, "Stäng"))
+        string notes = string.IsNullOrWhiteSpace(info.Notes) ? L.T("Förbättringar och rättningar.", "Improvements and fixes.") : info.Notes.Trim();
+        if (Dialog.Confirm(L.T($"Nyheter i version {info.Version}", $"What's new in version {info.Version}"), notes, L.T("Öppna webbsidan", "Open web page"), DialogKind.Info, L.T("Stäng", "Close")))
         {
             OpenUrl(string.IsNullOrEmpty(info.PageUrl) ? AppInfo.DownloadPage : info.PageUrl);
         }

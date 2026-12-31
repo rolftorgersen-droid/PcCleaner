@@ -77,14 +77,14 @@ public static class Winget
         var (exitCode, output) = await RunAsync(args, TimeSpan.FromMinutes(30), ct);
         Log.Info($"winget upgrade {package.Id}: kod {exitCode:X}");
         return exitCode == 0
-            ? new WingetResult(true, $"Uppdaterat till {package.Available}")
-            : new WingetResult(false, $"Misslyckades: {LastLine(output)}");
+            ? new WingetResult(true, L.T($"Uppdaterat till {package.Available}", $"Updated to {package.Available}"))
+            : new WingetResult(false, L.T($"Misslyckades: {LastLine(output)}", $"Failed: {LastLine(output)}"));
     }
 
     private static async Task<(int ExitCode, string Output)> RunAsync(string arguments, TimeSpan timeout, CancellationToken ct)
     {
         string exe = ExePath ?? throw new InvalidOperationException(
-            "Windows Pakethanterare (winget) finns inte på datorn. Den följer med Appinstalleraren från Microsoft Store.");
+            L.T("Windows Pakethanterare (winget) finns inte på datorn. Den följer med Appinstalleraren från Microsoft Store.", "Windows Package Manager (winget) is not on this computer. It comes with App Installer from Microsoft Store."));
 
         var startInfo = new ProcessStartInfo(exe, arguments)
         {
@@ -96,7 +96,7 @@ public static class Winget
             StandardErrorEncoding = Encoding.UTF8,
         };
 
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("winget kunde inte startas.");
+        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException(L.T("winget kunde inte startas.", "winget could not be started."));
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(timeout);
 
@@ -123,7 +123,7 @@ public static class Winget
                 throw;
             }
 
-            throw new TimeoutException("winget svarade inte i tid. Försök igen om en stund.");
+            throw new TimeoutException(L.T("winget svarade inte i tid. Försök igen om en stund.", "winget did not respond in time. Try again in a while."));
         }
     }
 
@@ -206,5 +206,5 @@ public static class Winget
     }
 
     private static string LastLine(string output) =>
-        output.Replace("\r", "\n").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0 && !l.All(c => c is '-' or '\\' or '|' or '/' or ' ' or '█' or '▒')) ?? "okänt fel";
+        output.Replace("\r", "\n").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0 && !l.All(c => c is '-' or '\\' or '|' or '/' or ' ' or '█' or '▒')) ?? L.T("okänt fel", "unknown error");
 }

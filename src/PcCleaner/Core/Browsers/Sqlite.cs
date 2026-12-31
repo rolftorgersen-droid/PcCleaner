@@ -33,7 +33,7 @@ internal sealed class Sqlite : IDisposable
         {
             string message = connection.LastError();
             connection.Dispose();
-            throw new IOException($"Databasen kunde inte öppnas: {message}");
+            throw new IOException(L.T($"Databasen kunde inte öppnas: {message}", $"The database could not be opened: {message}"));
         }
 
         sqlite3_busy_timeout(db, 1000);
@@ -119,12 +119,12 @@ internal sealed class Sqlite : IDisposable
     {
         if (!ok)
         {
-            throw new IOException($"Databasen svarade med ett fel: {LastError()}");
+            throw new IOException(L.T($"Databasen svarade med ett fel: {LastError()}", $"The database returned an error: {LastError()}"));
         }
     }
 
     private string LastError() =>
-        _db == IntPtr.Zero ? "okänt fel" : Marshal.PtrToStringUTF8(sqlite3_errmsg(_db)) ?? "okänt fel";
+        _db == IntPtr.Zero ? L.T("okänt fel", "unknown error") : Marshal.PtrToStringUTF8(sqlite3_errmsg(_db)) ?? L.T("okänt fel", "unknown error");
 
     [DllImport(Library)]
     private static extern int sqlite3_open_v2([MarshalAs(UnmanagedType.LPUTF8Str)] string filename, out IntPtr db, int flags, IntPtr vfs);

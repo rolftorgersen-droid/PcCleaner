@@ -12,17 +12,17 @@ public sealed class AboutViewModel : ObservableObject
         OpenGitHubCommand = new RelayCommand(() => UpdateViewModel.OpenUrl(AppInfo.RepoUrl));
     }
 
-    public string Title => "Om PcCleaner";
+    public string Title => L.T("Om PcCleaner", "About PcCleaner");
 
     public string VersionText => $"Version {AppInfo.Version}";
 
-    public string BuildText => $"Byggd {AppInfo.BuildDate:yyyy-MM-dd}";
+    public string BuildText => L.T($"Byggd {AppInfo.BuildDate:yyyy-MM-dd}", $"Built {AppInfo.BuildDate:yyyy-MM-dd}");
 
     public string Description => AppInfo.Description;
 
     public string Copyright => AppInfo.Copyright;
 
-    public string RuntimeText => $"{AppInfo.Runtime} · {(AdminHelper.IsRunningAsAdmin ? "körs som administratör" : "körs som vanlig användare")}";
+    public string RuntimeText => L.T($"{AppInfo.Runtime} · {(AdminHelper.IsRunningAsAdmin ? "körs som administratör" : "körs som vanlig användare")}", $"{AppInfo.Runtime} · {(AdminHelper.IsRunningAsAdmin ? "running as administrator" : "running as standard user")}");
 
     public string WebsiteText => "rolfit.se/program/pccleaner";
 

@@ -25,27 +25,27 @@ public sealed class StartupItemViewModel : ObservableObject
     public StartupAdvice Advice => IsBroken ? StartupAdvice.CanDisable : Info?.Advice ?? StartupAdvice.Unknown;
 
     /// <summary>Kort etikett i listan.</summary>
-    public string AdviceText => IsBroken ? "Kan tas bort" : Advice switch
+    public string AdviceText => IsBroken ? L.T("Kan tas bort", "Can be removed") : Advice switch
     {
-        StartupAdvice.CanDisable => "Kan stängas av",
-        StartupAdvice.Optional => "Valfritt",
-        StartupAdvice.Keep => "Låt vara",
-        _ => "Okänd",
+        StartupAdvice.CanDisable => L.T("Kan stängas av", "Can be turned off"),
+        StartupAdvice.Optional => L.T("Valfritt", "Optional"),
+        StartupAdvice.Keep => L.T("Låt vara", "Leave on"),
+        _ => L.T("Okänd", "Unknown"),
     };
 
     /// <summary>Längre förklaring under listan när posten är markerad.</summary>
     public string ExplanationTitle => Info is { } i ? $"{Name} – {i.Title}" : Name;
 
     public string ExplanationText => IsBroken
-        ? "Programmet som posten pekar på finns inte längre på datorn, så den gör ingenting. Den kan tas bort med knappen Ta bort."
+        ? L.T("Programmet som posten pekar på finns inte längre på datorn, så den gör ingenting. Den kan tas bort med knappen Ta bort.", "The program this entry points to is no longer on the computer, so it does nothing. It can be removed with the Remove button.")
         : Info is { } info
             ? info.Explanation + Advice switch
             {
-                StartupAdvice.CanDisable => " Du kan stänga av den – programmet fungerar ändå, det startar bara när du öppnar det.",
-                StartupAdvice.Keep => " Råd: låt den vara på.",
+                StartupAdvice.CanDisable => L.T(" Du kan stänga av den – programmet fungerar ändå, det startar bara när du öppnar det.", " You can turn it off – the program still works, it just starts when you open it."),
+                StartupAdvice.Keep => L.T(" Råd: låt den vara på.", " Advice: leave it on."),
                 _ => "",
             }
-            : "PcCleaner känner inte igen den här posten. Sök på namnet för att se vad det är – och låt den vara på om du är osäker. Avstängda poster kan alltid slås på igen.";
+            : L.T("PcCleaner känner inte igen den här posten. Sök på namnet för att se vad det är – och låt den vara på om du är osäker. Avstängda poster kan alltid slås på igen.", "PcCleaner does not recognize this entry. Search for the name to see what it is – and leave it on if you are unsure. Entries you turn off can always be turned on again.");
 
     public StartupEntry Entry { get; }
 
@@ -62,11 +62,11 @@ public sealed class StartupItemViewModel : ObservableObject
     /// <summary>Poster för alla användare kan bara ändras som administratör, och principstyrda inte alls.</summary>
     public bool CanChange => !Entry.IsLocked && (!Entry.IsMachineWide || AdminHelper.IsRunningAsAdmin);
 
-    public string StatusText => IsEnabled ? "Aktiverad" : "Inaktiverad";
+    public string StatusText => IsEnabled ? L.T("Aktiverad", "On") : L.T("Inaktiverad", "Off");
 
     public string? ToolTipText => Entry.IsLocked
-        ? "Styrs av en administratör eller princip och kan inte ändras här."
-        : Entry.IsBroken ? "Programfilen finns inte längre. Posten kan tas bort." : null;
+        ? L.T("Styrs av en administratör eller princip och kan inte ändras här.", "Controlled by an administrator or policy and cannot be changed here.")
+        : Entry.IsBroken ? L.T("Programfilen finns inte längre. Posten kan tas bort.", "The program file no longer exists. The entry can be removed.") : null;
 
     public bool IsEnabled
     {
@@ -88,17 +88,17 @@ public sealed class StartupItemViewModel : ObservableObject
             catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
             {
                 Dialog.Show(
-                    "Behörighet saknas",
+                    L.T("Behörighet saknas", "Permission required"),
                     Entry.Source == StartupSource.ScheduledTask
-                        ? $"Den schemalagda uppgiften {Name} skapades av en administratör och kan bara ändras när PcCleaner körs som administratör."
-                        : $"{Name} gäller alla användare och kan bara ändras när PcCleaner körs som administratör.",
+                        ? L.T($"Den schemalagda uppgiften {Name} skapades av en administratör och kan bara ändras när PcCleaner körs som administratör.", $"The scheduled task {Name} was created by an administrator and can only be changed when PcCleaner is run as administrator.")
+                        : L.T($"{Name} gäller alla användare och kan bara ändras när PcCleaner körs som administratör.", $"{Name} applies to all users and can only be changed when PcCleaner is run as administrator."),
                     DialogKind.Warning);
                 RevertToggle();
             }
             catch (Exception ex)
             {
                 Log.Error($"Autostart kunde inte ändras för {Name}", ex);
-                Dialog.Show("Det gick inte att ändra", ex.Message, DialogKind.Error);
+                Dialog.Show(L.T("Det gick inte att ändra", "Could not make the change"), ex.Message, DialogKind.Error);
                 RevertToggle();
             }
         }

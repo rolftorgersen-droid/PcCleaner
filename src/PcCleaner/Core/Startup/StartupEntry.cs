@@ -52,12 +52,12 @@ public sealed record StartupEntry(
 
     public string LocationText => Source switch
     {
-        StartupSource.UserRegistry => "Registret · din användare",
-        StartupSource.MachineRegistry or StartupSource.MachineRegistry32 => "Registret · alla användare",
-        StartupSource.UserFolder => "Autostartmappen · din användare",
-        StartupSource.CommonFolder => "Autostartmappen · alla användare",
-        StartupSource.ScheduledTask => "Schemalagd uppgift",
-        StartupSource.StoreApp => "Microsoft Store-app",
+        StartupSource.UserRegistry => L.T("Registret · din användare", "Registry · your user"),
+        StartupSource.MachineRegistry or StartupSource.MachineRegistry32 => L.T("Registret · alla användare", "Registry · all users"),
+        StartupSource.UserFolder => L.T("Autostartmappen · din användare", "Startup folder · your user"),
+        StartupSource.CommonFolder => L.T("Autostartmappen · alla användare", "Startup folder · all users"),
+        StartupSource.ScheduledTask => L.T("Schemalagd uppgift", "Scheduled task"),
+        StartupSource.StoreApp => L.T("Microsoft Store-app", "Microsoft Store app"),
         _ => "",
     };
 }

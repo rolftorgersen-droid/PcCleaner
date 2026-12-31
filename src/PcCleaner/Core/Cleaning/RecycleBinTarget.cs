@@ -14,14 +14,14 @@ public sealed class RecycleBinTarget : CleanTarget
 
     public RecycleBinTarget()
         : base(
-            "Papperskorgen",
-            "Filer du redan har slängt. De går inte att återställa efter rensningen.",
+            ("Papperskorgen", "Recycle Bin"),
+            L.T("Filer du redan har slängt. De går inte att återställa efter rensningen.", "Files you have already thrown away. They cannot be restored after cleaning."),
             requiresAdmin: false,
             selectedByDefault: true)
     {
     }
 
-    public override IReadOnlyList<string> Locations => ["Papperskorgen på alla enheter"];
+    public override IReadOnlyList<string> Locations => [L.T("Papperskorgen på alla enheter", "The Recycle Bin on all drives")];
 
     public override ScanResult Scan(CancellationToken ct)
     {

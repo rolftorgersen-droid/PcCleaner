@@ -45,7 +45,7 @@ public sealed class AsyncRelayCommand : ICommand
         catch (Exception ex)
         {
             Log.Error("Fel i kommando", ex);
-            Dialog.Show("Något gick fel", ex.Message, DialogKind.Error);
+            Dialog.Show(L.T("Något gick fel", "Something went wrong"), ex.Message, DialogKind.Error);
         }
         finally
         {

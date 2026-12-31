@@ -67,7 +67,7 @@ public static class ScheduledTasks
     private static dynamic CreateService()
     {
         var type = Type.GetTypeFromProgID("Schedule.Service")
-                   ?? throw new InvalidOperationException("Schemaläggaren finns inte.");
+                   ?? throw new InvalidOperationException(L.T("Schemaläggaren finns inte.", "Task Scheduler is not available."));
         dynamic service = Activator.CreateInstance(type)!;
         service.Connect();
         return service;

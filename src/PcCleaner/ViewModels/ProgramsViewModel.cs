@@ -35,11 +35,11 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
     {
         Filters =
         [
-            new ProgramFilter("Alla", _ => true),
-            new ProgramFilter("Vanliga program", p => p.Kind == ProgramKind.Desktop),
-            new ProgramFilter("Microsoft Store-appar", p => p.Kind == ProgramKind.Store),
-            new ProgramFilter("Installerade senaste 30 dagarna", p => p.InstallDate >= DateTime.Today.AddDays(-30)),
-            new ProgramFilter("Stora program (över 500 MB)", p => p.SizeBytes >= LargeProgram),
+            new ProgramFilter(L.T("Alla", "All"), _ => true),
+            new ProgramFilter(L.T("Vanliga program", "Desktop programs"), p => p.Kind == ProgramKind.Desktop),
+            new ProgramFilter(L.T("Microsoft Store-appar", "Microsoft Store apps"), p => p.Kind == ProgramKind.Store),
+            new ProgramFilter(L.T("Installerade senaste 30 dagarna", "Installed in the last 30 days"), p => p.InstallDate >= DateTime.Today.AddDays(-30)),
+            new ProgramFilter(L.T("Stora program (över 500 MB)", "Large programs (over 500 MB)"), p => p.SizeBytes >= LargeProgram),
         ];
         _selectedFilter = Filters[0];
 
@@ -52,10 +52,10 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
         OpenLocationCommand = new RelayCommand(OpenLocation, () => SelectedProgram?.HasInstallLocation == true);
         ExportCsvCommand = new RelayCommand(() => Export(pdf: false), () => !IsBusy && Programs.Count > 0);
         ExportPdfCommand = new RelayCommand(() => Export(pdf: true), () => !IsBusy && Programs.Count > 0);
-        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Title));
+        RestartAsAdminCommand = new RelayCommand(() => AdminActions.Restart(Pages.Programs));
     }
 
-    public string Title => "Program";
+    public string Title => L.T("Program", "Programs");
 
     public ObservableCollection<InstalledProgram> Programs { get; } = [];
 
@@ -162,9 +162,9 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
         var visible = ProgramsView.Cast<InstalledProgram>().ToList();
         long totalSize = visible.Sum(p => p.SizeBytes ?? 0);
         int store = visible.Count(p => p.Kind == ProgramKind.Store);
-        string storeText = store > 0 ? $" (varav {store} Store-appar)" : "";
-        string shown = visible.Count == Programs.Count ? "" : $" · visar {visible.Count} av {Programs.Count}";
-        SummaryText = $"{visible.Count} program{storeText} · cirka {ByteSize.Format(totalSize)}{shown}";
+        string storeText = store > 0 ? L.T($" (varav {store} Store-appar)", $" (including {store} Store apps)") : "";
+        string shown = visible.Count == Programs.Count ? "" : L.T($" · visar {visible.Count} av {Programs.Count}", $" · showing {visible.Count} of {Programs.Count}");
+        SummaryText = L.T($"{visible.Count} program{storeText} · cirka {ByteSize.Format(totalSize)}{shown}", $"{visible.Count} programs{storeText} · about {ByteSize.Format(totalSize)}{shown}");
     }
 
     private async Task UninstallAsync()
@@ -175,11 +175,11 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
         }
 
         bool confirmed = Dialog.Confirm(
-            $"Avinstallera {program.Name}?",
+            L.T($"Avinstallera {program.Name}?", $"Uninstall {program.Name}?"),
             program.Kind == ProgramKind.Store
-                ? "Appen tas bort för din användare."
-                : "Programmets egen avinstallation startar och kan ställa egna frågor.",
-            "Avinstallera");
+                ? L.T("Appen tas bort för din användare.", "The app is removed for your user.")
+                : L.T("Programmets egen avinstallation startar och kan ställa egna frågor.", "The program's own uninstaller starts and may ask its own questions."),
+            L.T("Avinstallera", "Uninstall"));
         if (!confirmed)
         {
             return;
@@ -197,16 +197,16 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
             {
                 if (AppSettings.Current.CreateRestorePoint && AdminHelper.IsRunningAsAdmin)
                 {
-                    SummaryText = "Skapar återställningspunkt…";
-                    var restore = await Task.Run(() => RestorePoint.TryCreate($"PcCleaner – före avinstallation av {program.Name}"));
+                    SummaryText = L.T("Skapar återställningspunkt…", "Creating restore point…");
+                    var restore = await Task.Run(() => RestorePoint.TryCreate(L.T($"PcCleaner – före avinstallation av {program.Name}", $"PcCleaner – before uninstalling {program.Name}")));
                     SummaryText = restore.Message;
                 }
 
                 if (!await Uninstaller.RunAsync(program))
                 {
                     Dialog.Show(
-                        "Avinstallationen startade inte",
-                        "Windows fick inte behörighet att starta avinstallationen. Välj Ja i Windows fråga, eller starta om PcCleaner som administratör.",
+                        L.T("Avinstallationen startade inte", "The uninstaller did not start"),
+                        L.T("Windows fick inte behörighet att starta avinstallationen. Välj Ja i Windows fråga, eller starta om PcCleaner som administratör.", "Windows was not given permission to start the uninstaller. Choose Yes in the Windows prompt, or restart PcCleaner as administrator."),
                         DialogKind.Info);
                     return;
                 }
@@ -238,7 +238,7 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
     private async Task OfferLeftoverCleanupAsync(InstalledProgram program)
     {
         IsBusy = true;
-        SummaryText = $"Letar efter rester efter {program.Name}…";
+        SummaryText = L.T($"Letar efter rester efter {program.Name}…", $"Looking for leftovers from {program.Name}…");
         IReadOnlyList<Leftover> leftovers;
         try
         {
@@ -253,7 +253,7 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
 
         if (leftovers.Count == 0)
         {
-            Dialog.Show($"{program.Name} är avinstallerat", "Inga rester hittades.", DialogKind.Success);
+            Dialog.Show(L.T($"{program.Name} är avinstallerat", $"{program.Name} has been uninstalled"), L.T("Inga rester hittades.", "No leftovers were found."), DialogKind.Success);
             return;
         }
 
@@ -267,11 +267,11 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
             .ToList();
 
         var chosen = ListWindow.Choose(
-            $"Rester efter {program.Name}",
-            "Programmet är avinstallerat, men de här mapparna och registerposterna finns kvar. De har programmets namn och används inte av något annat installerat program. Mappar flyttas till papperskorgen.",
+            L.T($"Rester efter {program.Name}", $"Leftovers from {program.Name}"),
+            L.T("Programmet är avinstallerat, men de här mapparna och registerposterna finns kvar. De har programmets namn och används inte av något annat installerat program. Mappar flyttas till papperskorgen.", "The program has been uninstalled, but these folders and registry entries remain. They have the program's name and are not used by any other installed program. Folders are moved to the Recycle Bin."),
             items,
-            "Ta bort valda",
-            "Behåll");
+            L.T("Ta bort valda", "Remove selected"),
+            L.T("Behåll", "Keep"));
         if (chosen.Count == 0)
         {
             return;
@@ -280,14 +280,14 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
         var failed = await Task.Run(() => LeftoverScanner.Remove(chosen.Select(c => (Leftover)c.Tag!)));
         if (failed.Count == 0)
         {
-            Dialog.Show("Resterna är borttagna", $"{chosen.Count} rester togs bort.", DialogKind.Success);
+            Dialog.Show(L.T("Resterna är borttagna", "The leftovers have been removed"), L.T($"{chosen.Count} rester togs bort.", $"{chosen.Count} leftovers were removed."), DialogKind.Success);
         }
         else
         {
             string list = string.Join("\n", failed.Take(8).Select(f => "• " + f.DisplayPath));
             Dialog.Show(
-                "Vissa rester kunde inte tas bort",
-                $"{list}\n\nDe används just nu eller kräver administratörsbehörighet.",
+                L.T("Vissa rester kunde inte tas bort", "Some leftovers could not be removed"),
+                L.T($"{list}\n\nDe används just nu eller kräver administratörsbehörighet.", $"{list}\n\nThey are in use right now or require administrator rights."),
                 DialogKind.Warning);
         }
     }
@@ -296,10 +296,10 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
     {
         var dialog = new SaveFileDialog
         {
-            Title = pdf ? "Spara programlistan som PDF" : "Spara programlistan som CSV",
-            FileName = $"Program {Environment.MachineName} {DateTime.Now:yyyy-MM-dd}",
+            Title = pdf ? L.T("Spara programlistan som PDF", "Save program list as PDF") : L.T("Spara programlistan som CSV", "Save program list as CSV"),
+            FileName = L.T($"Program {Environment.MachineName} {DateTime.Now:yyyy-MM-dd}", $"Programs {Environment.MachineName} {DateTime.Now:yyyy-MM-dd}"),
             DefaultExt = pdf ? ".pdf" : ".csv",
-            Filter = pdf ? "PDF-fil (*.pdf)|*.pdf" : "CSV-fil för Excel (*.csv)|*.csv",
+            Filter = pdf ? L.T("PDF-fil (*.pdf)|*.pdf", "PDF file (*.pdf)|*.pdf") : L.T("CSV-fil för Excel (*.csv)|*.csv", "CSV file for Excel (*.csv)|*.csv"),
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         if (dialog.ShowDialog() != true)
@@ -322,11 +322,11 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
         catch (Exception ex)
         {
             Log.Error("Exporten misslyckades", ex);
-            Dialog.Show("Filen kunde inte sparas", ex.Message, DialogKind.Error);
+            Dialog.Show(L.T("Filen kunde inte sparas", "The file could not be saved"), ex.Message, DialogKind.Error);
             return;
         }
 
-        if (Dialog.Confirm("Listan är sparad", $"{programs.Count} program sparades i\n{dialog.FileName}", "Öppna filen", DialogKind.Success, "Stäng"))
+        if (Dialog.Confirm(L.T("Listan är sparad", "The list has been saved"), L.T($"{programs.Count} program sparades i\n{dialog.FileName}", $"{programs.Count} programs were saved in\n{dialog.FileName}"), L.T("Öppna filen", "Open file"), DialogKind.Success, L.T("Stäng", "Close")))
         {
             UpdateViewModel.OpenUrl(dialog.FileName);
         }
@@ -337,7 +337,7 @@ public sealed class ProgramsViewModel : ObservableObject, ILoadOnDemand
         string? location = SelectedProgram?.InstallLocation?.Trim('"');
         if (location is null || !Directory.Exists(location))
         {
-            Dialog.Show("Mappen hittades inte", "Installationsmappen finns inte längre på datorn.");
+            Dialog.Show(L.T("Mappen hittades inte", "The folder was not found"), L.T("Installationsmappen finns inte längre på datorn.", "The installation folder no longer exists on this computer."));
             return;
         }
 
